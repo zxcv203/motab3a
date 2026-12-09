@@ -1,0 +1,2967 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>برنامج متابعة الزيارات — الحديثة للغاز الطبيعي</title>
+<style>
+  :root {
+    --bg: #F2F4F3;
+    --panel: #FFFFFF;
+    --ink: #1A1F1E;
+    --ink-soft: #5B6664;
+    --line: #DDE3E1;
+    --navy: #1B3A4B;
+    --navy-soft: #274C61;
+    --amber: #E8A33D;
+    --amber-soft: #FBEBD3;
+    --good: #3A7D5C;
+    --good-bg: #E7F3EC;
+    --bad: #B8433D;
+    --bad-bg: #FBEAE8;
+    --row-alt: #F7F9F8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+  h1, h2, h3 { margin: 0; font-weight: 700; }
+  button { font-family: inherit; cursor: pointer; }
+  input, select { font-family: inherit; }
+
+  .app { display: flex; min-height: 100vh; }
+
+  /* ===== MOBILE TOPBAR (hidden on desktop) ===== */
+  .mobile-topbar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--navy);
+    color: #fff;
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .mobile-topbar .brand-mini {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 14.5px;
+  }
+  .mobile-topbar .brand-mini .dot {
+    width: 32px; height: 32px;
+    background: #fff;
+    color: var(--navy);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px;
+    flex-shrink: 0;
+    overflow: hidden;
+    padding: 3px;
+  }
+  .menu-btn {
+    background: none; border: none;
+    color: #fff;
+    font-size: 22px;
+    padding: 4px 8px;
+    line-height: 1;
+  }
+
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 60;
+  }
+  .sidebar-overlay.open { display: block; }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    width: 250px;
+    flex-shrink: 0;
+    background: var(--navy);
+    color: #EAF1F0;
+    display: flex;
+    flex-direction: column;
+    padding: 22px 0;
+  }
+  .sidebar-close {
+    display: none;
+  }
+  .brand {
+    padding: 0 20px 20px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    margin-bottom: 14px;
+  }
+  .brand-mark {
+    width: 44px; height: 44px;
+    background: #fff;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--navy);
+    font-weight: 700;
+    font-size: 17px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    padding: 4px;
+  }
+  .brand-mark img, .dot img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+  }
+  .brand-name { font-size: 15px; font-weight: 700; color: #fff; }
+  .brand-sub { font-size: 12px; color: #A9C0C2; margin-top: 2px; }
+
+  .nav-group { margin-bottom: 4px; }
+  .nav-head {
+    width: 100%;
+    display: flex; align-items: center; justify-content: space-between;
+    background: none; border: none;
+    color: #EAF1F0;
+    padding: 13px 20px;
+    font-size: 14.5px;
+    font-weight: 600;
+    text-align: right;
+    transition: background .15s;
+  }
+  .nav-head:hover { background: rgba(255,255,255,0.06); }
+  .nav-head.active { background: rgba(255,255,255,0.08); }
+  .nav-head .chev { font-size: 11px; transition: transform .2s; color: #A9C0C2; }
+  .nav-head.open .chev { transform: rotate(180deg); }
+
+  .nav-sub {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .22s ease;
+    background: rgba(0,0,0,0.14);
+  }
+  .nav-sub.open { max-height: 400px; }
+  .nav-link {
+    display: block;
+    width: 100%;
+    background: none; border: none;
+    color: #C7D6D5;
+    text-align: right;
+    padding: 10px 20px 10px 20px;
+    padding-right: 38px;
+    font-size: 13.5px;
+    border-right: 2px solid transparent;
+    transition: color .15s, border-color .15s;
+  }
+  .nav-link:hover { color: #fff; }
+  .nav-link.active {
+    color: #fff;
+    border-right-color: var(--amber);
+    background: rgba(255,255,255,0.05);
+    font-weight: 600;
+  }
+
+  /* ===== MAIN ===== */
+  .main {
+    flex: 1;
+    min-width: 0;
+    padding: 28px 34px 60px 34px;
+  }
+  .page-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .page-head h1 { font-size: 21px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .breadcrumb { font-size: 12.5px; color: var(--ink-soft); margin-bottom: 6px; }
+  .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  select.dd.title-select {
+    width: auto;
+    min-width: 130px;
+    padding: 6px 30px 6px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    border-color: var(--navy);
+  }
+  .title-meta {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    background: var(--row-alt);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 12px;
+  }
+  .title-meta:empty { display: none; }
+
+  tr.pressure-header-row th {
+    background: var(--navy-soft) !important;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+.pressure-header-row th {
+  padding: 8px 12px; /* إضافة مسافات (Padding) لخلايا الجدول عشان ما تبقاش لازقة */
+  white-space: nowrap; /* منع انقسام النص على أكثر من سطر بشكل مزعج */
+}
+
+.pressure-inline {
+  display: inline-flex !important;
+  align-items: center;
+  margin-right: 6px;
+}
+
+.pressure-inline input {
+  width: 40px !important;  /* تصغير العرض من 400px إلى 120px لأنه أكتر من كفاية لكلمة زي "4 bar" */
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--navy-soft) !important;
+  border-radius: 4px;
+  background: var(--navy-soft) !important;
+  color: #fff !important;
+  font-size: 11.5px;
+  font-weight: 600;
+  
+  text-align: center;
+}
+
+.pressure-inline input:focus {
+  outline: none;
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--amber);
+}
+
+  .parts-box {
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    padding: 10px 12px;
+    background: #fff;
+    min-height: 42px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+  }
+  .parts-empty { font-size: 12.5px; color: var(--ink-soft); }
+  .part-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .part-check input { width: 16px; height: 16px; cursor: pointer; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .field-select {
+    max-width: 340px;
+    margin-bottom: 4px;
+  }
+  label.top-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin-bottom: 7px;
+  }
+  select.big-select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--navy);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1L7 7L13 1' stroke='%231B3A4B' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 14px center;
+  }
+  select.big-select:focus, input:focus, select:focus {
+    outline: 2px solid var(--amber);
+    outline-offset: 1px;
+  }
+
+  /* Form grid */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px 20px;
+    margin-top: 20px;
+  }
+  @media (max-width: 900px) {
+    .form-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .f-item label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+  }
+  .f-item input[type=text], .f-item input[type=date], .f-item input[type=number] {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    font-size: 14px;
+    background: #fff;
+  }
+  .f-item select.dd {
+    width: 100%;
+    padding: 9px 34px 9px 11px;
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    background: #fff;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%235B6664' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 12px center;
+    transition: background-color .15s, color .15s;
+  }
+  .f-item select.dd.dd-good { background-color: var(--good-bg); color: var(--good); border-color: var(--good); }
+  .f-item select.dd.dd-bad { background-color: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
+
+  .f-item.wide { grid-column: span 2; }
+  .f-item.full { grid-column: 1 / -1; }
+  textarea {
+    width: 100%;
+    min-height: 70px;
+    padding: 9px 11px;
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+  }
+
+  .form-actions {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    gap: 10px;
+  }
+  .btn {
+    padding: 10px 22px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+  }
+  .btn-primary { background: var(--navy); color: #fff; }
+  .btn-primary:hover { background: var(--navy-soft); }
+  .btn-ghost { background: #fff; border: 1.5px solid var(--line); color: var(--ink); }
+  .btn-amber { background: var(--amber); color: var(--navy); }
+  .btn-amber:hover { filter: brightness(0.95); }
+
+  /* Section tables (regulator cards) */
+  .sec-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 26px 0 10px 0;
+    padding-right: 10px;
+    border-right: 3px solid var(--amber);
+  }
+  .sec-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 26px 0 10px 0;
+  }
+  .sec-title-row .sec-title { margin: 0; }
+  .btn-add-row {
+    background: var(--amber-soft);
+    color: #8A5A12;
+    border: 1px solid var(--amber);
+    border-radius: 7px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .btn-add-row:hover { background: var(--amber); color: var(--navy); }
+
+  table.data-tbl {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 13.3px;
+  }
+  table.data-tbl th {
+    background: var(--navy);
+    color: #EAF1F0;
+    font-weight: 600;
+    padding: 10px 12px;
+    text-align: right;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  table.data-tbl td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+  table.data-tbl td:last-child { border-left: none; }
+  table.data-tbl tbody tr.row-alt td { background: var(--row-alt); }
+  table.data-tbl td.row-label {
+    font-weight: 600;
+    color: var(--navy-soft);
+    white-space: nowrap;
+    background: #EFF3F2;
+  }
+  table.data-tbl tbody tr.row-alt td.row-label { background: #E7ECEA; }
+
+  /* صفوف عناوين المجموعات الفرعية (Stream 1 / Stream 2 / الحماية الكاثودية) */
+  table.data-tbl tr.subgroup-head td {
+    background: var(--navy-soft) !important;
+    color: #fff !important;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  table.data-tbl tr.subgroup-stream1 td:not(.subgroup-head td) { background: #FBEBD3; }
+  table.data-tbl tr.subgroup-stream1.row-alt td { background: #F6E0B8; }
+  table.data-tbl tr.subgroup-stream2 td { background: #DCEEE6; }
+  table.data-tbl tr.subgroup-stream2.row-alt td { background: #CBE4D9; }
+  table.data-tbl tr.subgroup-cathodic td { background: #E4E9F5; }
+  table.data-tbl tr.subgroup-cathodic.row-alt td { background: #D6DEF0; }
+
+  table.data-tbl input {
+    width: 100%;
+    min-width: 90px;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    padding: 7px 9px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  table.data-tbl select.dd {
+    padding: 6px 26px 6px 8px;
+    font-size: 12.5px;
+    min-width: 110px;
+  }
+  table.data-tbl input:disabled, table.data-tbl select:disabled,
+  .form-grid input:disabled, .form-grid select:disabled {
+    background: #F0F2F1;
+    color: var(--ink-soft);
+    cursor: not-allowed;
+  }
+  table.data-tbl input:hover { border-color: #B9C4C2; }
+  table.data-tbl input:focus { border-color: var(--amber); outline: none; box-shadow: 0 0 0 2px var(--amber-soft); }
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; -webkit-overflow-scrolling: touch; }
+  .tbl-wrap table { border: none; }
+  .btn-del-row {
+    background: var(--bad-bg);
+    color: var(--bad);
+    border: 1px solid var(--bad);
+    border-radius: 5px;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .btn-del-row:hover { background: var(--bad); color: #fff; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .two-col > div { min-width: 0; }
+  @media (max-width: 1000px) { .two-col { grid-template-columns: 1fr; } }
+
+  .badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--amber-soft);
+    color: #8A5A12;
+    margin-right: 8px;
+  }
+
+  /* Report filter bar */
+  .filter-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .filter-item label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
+  .filter-item input[type=date] {
+    padding: 9px 11px;
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    font-size: 14px;
+  }
+
+  .report-hidden { display: none; }
+  .report-title {
+    text-align: center;
+    margin-bottom: 22px;
+  }
+  .report-title h2 { font-size: 17px; color: var(--navy); }
+  .report-title p { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
+
+  .empty-note {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+  }
+
+  /* ============ RESPONSIVE ============ */
+
+  /* Tablet: tighten spacing, 2-col form grid already handled at 900px above */
+  @media (max-width: 1000px) {
+    .main { padding: 24px 20px 50px 20px; }
+  }
+
+  /* Mobile: collapse sidebar into a slide-in drawer */
+  @media (max-width: 780px) {
+    .mobile-topbar { display: flex; }
+
+    .app { flex-direction: column; }
+
+    .sidebar {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      width: 82%;
+      max-width: 300px;
+      transform: translateX(100%);
+      transition: transform .25s ease;
+      z-index: 70;
+      box-shadow: -8px 0 24px rgba(0,0,0,0.25);
+    }
+    .sidebar.open { transform: translateX(0); }
+
+    .sidebar-close {
+      display: block;
+      position: absolute;
+      left: 14px;
+      top: 18px;
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      padding: 4px 8px;
+    }
+
+    .main { padding: 18px 14px 44px 14px; }
+
+    .page-head { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .page-head h1 { font-size: 18px; }
+
+    .panel { padding: 16px 14px; border-radius: 8px; }
+
+    .form-grid { grid-template-columns: 1fr; gap: 14px; }
+    .f-item.wide, .f-item.full { grid-column: 1 / -1; }
+
+    .two-col { grid-template-columns: 1fr; }
+
+    .filter-bar { flex-direction: column; align-items: stretch; gap: 12px; }
+    .filter-bar .btn { width: 100%; }
+
+    .form-actions { flex-direction: column; }
+    .form-actions .btn { width: 100%; }
+
+    .sec-title { font-size: 13.5px; margin: 20px 0 8px 0; }
+
+    .sec-title-row { flex-wrap: wrap; }
+    .btn-add-row { font-size: 12px; padding: 5px 10px; }
+
+    table.data-tbl { font-size: 12.5px; min-width: 460px; }
+    table.data-tbl th, table.data-tbl td { padding: 7px 8px; }
+  }
+
+  @media (max-width: 420px) {
+    .brand-name { font-size: 14px; }
+    select.big-select { font-size: 13.5px; }
+  }
+
+
+  /* ===== متابعة الصيانة الوقائية (جدول مضغوط بدون سكرول) ===== */
+  .pm-wrap { width: 100%; max-width: 100%; }
+  table.pm-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 11.5px; }
+  table.pm-tbl th { background: var(--navy); color: #EAF1F0; font-weight: 600; padding: 6px 3px; text-align: center; font-size: 10.5px; line-height: 1.25; word-break: break-word; }
+  table.pm-tbl td { padding: 3px 2px; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); text-align: center; overflow: hidden; }
+  table.pm-tbl td:last-child { border-left: none; }
+  table.pm-tbl tbody tr:nth-child(even) td { background: var(--row-alt); }
+  table.pm-tbl td.row-label { font-weight: 600; color: var(--navy-soft); font-size: 11px; background: #EFF3F2; }
+  table.pm-tbl tbody tr:nth-child(even) td.row-label { background: #E7ECEA; }
+  table.pm-tbl thead tr:nth-child(2) th { background: var(--navy-soft); font-size: 9.5px; padding: 4px 2px; }
+  table.pm-tbl input[type=checkbox], table.pm-tbl input[type=radio] { width: 14px; height: 14px; min-width: 0; padding: 0; cursor: pointer; }
+  select.classify-dd { width: 100%; border: 1px solid var(--line); border-radius: 4px; padding: 2px 3px; font-size: 9.5px; background: #fff; }
+  select.classify-dd:focus { outline: none; border-color: var(--amber); }
+  table.pm-tbl input[type=date] { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 4px; padding: 2px 1px; font-size: 9.5px; text-align: center; }
+  table.pm-tbl input[type=text] { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 4px; padding: 2px 4px; font-size: 10.5px; }
+  table.pm-tbl input:focus { outline: none; border-color: var(--amber); background: #fff; box-shadow: none; }
+
+  table.pm-tbl input.pm-chk { -webkit-appearance: none; appearance: none; width: 17px; height: 17px; margin: 0; padding: 0; vertical-align: middle; border: 1.5px solid #9AA8A6; border-radius: 4px; background: #fff; cursor: pointer; position: relative; }
+  table.pm-tbl input.pm-chk:hover { border-color: var(--navy); }
+  table.pm-tbl input.pm-chk:checked { background: var(--navy); border-color: var(--navy); }
+  table.pm-tbl input.pm-chk:checked::after { content: '\2713'; position: absolute; inset: 0; color: #fff; font-size: 13px; font-weight: 700; line-height: 14px; text-align: center; }
+  .pm-tick { font-size: 15px; font-weight: 700; line-height: 1; }
+  .pm-tick.good { color: var(--good); }
+  .pm-tick.bad { color: var(--bad); }
+  /* رؤوس الجدول ثابتة مع السكرول (body كان overflow-x:hidden فبيكسر الـ sticky، فنستخدم clip) */
+  body { overflow-x: clip; }
+  #pm-table-panel, #pmr-report { overflow: visible; }
+  table.pm-tbl thead th { position: sticky; top: var(--pm-sticky-top, 0px); z-index: 5; }
+  table.pm-tbl thead tr:nth-child(2) th { top: calc(var(--pm-sticky-top, 0px) + var(--pm-head1, 30px)); }
+  select.note-dd { font-size: 10px; padding: 2px 1px; text-overflow: ellipsis; }
+  .col-worker { width: 9%; }
+  .col-loc { width: 4.8%; }
+  .col-block { width: 3.8%; } .col-building { width: 4.4%; } .col-radio { width: 4.1%; }
+  .col-classify { width: 11%; } .col-date { width: 8%; } .col-note { width: 15%; }
+  .fab-save { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(0); z-index: 40; background: var(--navy); color: #fff; border: none; padding: 13px 30px; border-radius: 30px; font-size: 14.5px; font-weight: 700; box-shadow: 0 6px 20px rgba(27,58,75,0.35); display: flex; align-items: center; gap: 8px; transition: transform .25s ease, opacity .25s ease; opacity: 1; }
+  .fab-save:hover { background: var(--navy-soft); }
+  .fab-save.fab-hidden { transform: translateX(-50%) translateY(120%); opacity: 0; pointer-events: none; }
+  .fab-save .fab-icon { font-size: 16px; }
+  @media (max-width: 700px) {
+    table.pm-tbl { font-size: 10px; }
+    table.pm-tbl th { font-size: 9px; padding: 5px 2px; }
+    .fab-save { padding: 11px 22px; font-size: 13px; bottom: 16px; }
+  }
+
+  /* ===== تسجيل بلاغات ===== */
+  .br-page .form-grid { margin-top: 0; }
+  #br-form > .sec-title:first-child { margin-top: 0; }
+  .br-page .f-item input[type=datetime-local], .br-page .f-item input[type=tel] { width: 100%; padding: 8px 11px; border: 1.5px solid var(--line); border-radius: 7px; font-size: 14px; background: #fff; font-family: inherit; }
+  .br-page .br-grid6 { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+  .br-req { color: var(--bad); }
+  .br-hint { margin: 0 0 10px 0; font-size: 12.5px; color: var(--ink-soft); }
+  .br-page .f-item input#br-p3[readonly] { background: var(--row-alt); border-style: dashed; color: var(--navy); font-weight: 700; cursor: default; }
+  .br-auto { padding: 8px 11px; border: 1.5px dashed var(--line); border-radius: 7px; background: var(--row-alt); color: var(--navy); font-weight: 700; min-height: 42px; }
+  .br-ltr { direction: ltr; text-align: right; letter-spacing: 1px; }
+  .br-page .br-invalid { border-color: var(--bad) !important; background-color: var(--bad-bg) !important; }
+  .br-errors { margin-top: 18px; padding: 12px 16px; border: 1.5px solid var(--bad); border-radius: 8px; background: var(--bad-bg); color: var(--bad); font-size: 13.5px; font-weight: 600; }
+  .br-errors ul { margin: 6px 0 0 0; padding-right: 20px; }
+  @media (max-width: 780px) { .br-page table.data-tbl { min-width: 0; } }
+
+  /* ===== تقرير عدادات مسبق الدفع (استخدام كارت التشغيل) ===== */
+  .cr-page input[type=date], .cr-page select.dd { min-width: 160px; }
+  .cr-page .filter-item select.dd { padding: 9px 11px; border: 1.5px solid var(--line); border-radius: 7px; font-size: 14px; background: #fff; }
+  .cr-actions { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .cr-wrap { overflow-x: auto; }
+  table.cr-tbl { width: 100%; min-width: 900px; table-layout: fixed; border-collapse: collapse; font-size: 12.5px; text-align: center; }
+  table.cr-tbl th, table.cr-tbl td { border: 1px solid #9AA8A6; padding: 7px 3px; overflow-wrap: break-word; }
+  table.cr-tbl th { background: var(--navy); color: #EAF1F0; font-size: 11.5px; line-height: 1.35; vertical-align: middle; }
+  table.cr-tbl td:first-child, table.cr-tbl tfoot td { font-weight: 700; background: var(--amber-soft); }
+  table.cr-tbl .cr-name { width: 9%; }
+  @media (max-width: 780px) { .cr-page .filter-item input[type=date], .cr-page .filter-item select.dd { width: 100%; } }
+  @page cr-landscape { size: A4 landscape; margin: 10mm; }
+  @media print {
+    .cr-page { page: cr-landscape; }
+    .cr-wrap { overflow: visible; }
+    table.cr-tbl { min-width: 0; font-size: 10px; }
+    table.cr-tbl th { font-size: 9px; background: #E5E5E5; color: #000; }
+    table.cr-tbl th, table.cr-tbl td { border-color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
+  /* ===== تقرير أنواع البلاغات (بياخد فلاتر وأزرار cr-page) ===== */
+  @media (min-width: 781px) { .tr-page input[type=date], .tr-page select.dd { min-width: 135px; } .tr-page .filter-item input[type=date], .tr-page .filter-item select.dd { width: 150px; } .tr-page #tr-type { width: 210px; } .tr-page .filter-bar { gap: 10px; } }
+  table.cr-tbl.tr-tbl { min-width: 760px; }
+  table.tr-tbl th, table.tr-tbl td { padding: 5px 4px; }
+  table.cr-tbl.tr-tbl td:first-child { text-align: right; background: none; font-weight: 600; }
+  table.cr-tbl.tr-tbl td.tr-sum, table.cr-tbl.tr-tbl tfoot td, table.cr-tbl.tr-tbl tfoot td:first-child { background: var(--amber-soft); font-weight: 700; }
+  table.cr-tbl.tr-tbl tfoot td:first-child { text-align: center; }
+  table.tr-tbl .tr-name { width: 25%; }
+  @media print {
+    .tr-page .page-head { display: none; }
+    .tr-page .report-title { margin-bottom: 6px; }
+    .tr-page .report-title h2 { margin: 0; font-size: 15px; }
+    .tr-page .report-title p { margin: 1px 0; font-size: 10px; }
+    table.cr-tbl.tr-tbl { min-width: 0; line-height: 1.25; }
+    table.tr-tbl th, table.tr-tbl td { padding: 1.5px 3px; }
+    table.tr-tbl tr { break-inside: avoid; }
+  }
+
+  /* ===== سجل البلاغات ===== */
+  .rl-search { flex: 1; max-width: 360px; }
+  .rl-search input { width: 100%; padding: 9px 11px; border: 1.5px solid var(--line); border-radius: 7px; font-size: 14px; }
+  .rl-count { margin: 0 0 10px 0; font-size: 12.5px; color: var(--ink-soft); }
+  .rl-wrap { overflow-x: auto; }
+  table.rl-tbl { width: 100%; min-width: 1000px; border-collapse: collapse; font-size: 12.5px; }
+  table.rl-tbl th { background: var(--navy); color: #EAF1F0; padding: 9px 6px; text-align: right; font-size: 12px; }
+  table.rl-tbl td { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  table.rl-tbl tbody tr:nth-child(even) td { background: var(--row-alt); }
+  .rl-search input { direction: ltr; text-align: right; }
+  .rl-crn { white-space: nowrap; }
+  table.rl-tbl td.rl-desc { width: 18%; min-width: 160px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .rl-num { font-weight: 700; color: var(--navy); white-space: nowrap; }
+  .rl-tag { display: inline-block; font-size: 10px; background: var(--amber-soft); color: #8A5A12; border-radius: 10px; padding: 0 7px; }
+  .rl-acts { white-space: nowrap; }
+  .rl-acts button { height: 32px; padding: 0 12px; margin-left: 4px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--navy); font-size: 12.5px; font-weight: 700; }
+  .rl-acts button:hover { border-color: var(--navy); background: var(--amber-soft); }
+  @media (max-width: 780px) { .rl-search { max-width: none; } }
+
+  /* ===== ورقة أمر شغل الطوارئ (FP-36-02) ===== */
+  #wo-print { display: none; }
+  #wo-print .wo { width: 189mm; margin: 0 auto; padding: 0 .5mm; color: #000; background: #fff; font-weight: 600; font-size: 10.5pt; line-height: 1.45; }
+  #wo-print .wo-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 4mm; margin-bottom: 4mm; }
+  #wo-print .wo-co div { font-weight: 700; font-size: 12.5pt; border-bottom: 1.5px solid #000; width: fit-content; margin-bottom: 1mm; }
+  #wo-print .wo-title { border: 1.5px solid #000; padding: 1.5mm 7mm; font-size: 15pt; font-weight: 700; margin-top: 3mm; }
+  #wo-print .wo-logo { justify-self: end; width: 46mm; border: 1.5px solid #000; text-align: center; }
+  #wo-print .wo-logo img { display: block; margin: 1mm auto; height: 22mm; max-width: 100%; object-fit: contain; }
+  #wo-print .wo-logo div { border-top: 1px solid #000; direction: ltr; font-size: 10pt; }
+  #wo-print .wo-info { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 6mm; margin-bottom: 2.5mm; }
+  #wo-print .wo-line { display: flex; align-items: flex-end; gap: 2mm; min-width: 0; }
+  #wo-print .wo-line b { white-space: nowrap; }
+  #wo-print .wo-line span { flex: 1; min-width: 0; min-height: 5.5mm; border-bottom: 1px dotted #000; overflow-wrap: anywhere; }
+  #wo-print table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  #wo-print td, #wo-print th { border: 1px solid #000; padding: 1mm 1.5mm; text-align: center; vertical-align: middle; overflow-wrap: anywhere; }
+  #wo-print th, #wo-print b { font-weight: 700; }
+  #wo-print .wo-works { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 4mm; text-align: right; font-size: 9.5pt; }
+  #wo-print .wo-chk { display: flex; align-items: center; gap: 2mm; }
+  #wo-print .wo-chk i { flex-shrink: 0; width: 7mm; height: 4.5mm; border: 1.2px solid #000; border-radius: 1.2mm; font-style: normal; font-weight: 700; line-height: 4mm; text-align: center; }
+  #wo-print .wo-prio .wo-chk { justify-content: flex-start; margin: 3.5mm 0; }
+  #wo-print .wo-prio .wo-chk i { width: 8mm; height: 8mm; line-height: 7.5mm; }
+  #wo-print .wo-other { grid-column: 1 / -1; }
+  #wo-print .wo-lines { min-height: 21mm; padding: 0 2mm; text-align: right; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 7mm; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(7mm - 1px), #777 calc(7mm - 1px), #777 7mm); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #wo-print .wo-box { border: 1px solid #000; border-top: none; }
+  #wo-print .wo-sec { text-align: center; font-weight: 700; padding: 0.5mm; }
+  #wo-print .wo-notes { border: 1px solid #000; }
+  #wo-print .wo-sign { display: grid; grid-template-columns: 60mm 60mm; justify-content: space-between; margin-top: 3mm; }
+  #wo-print .wo-sign .wo-line { margin-top: 1mm; }
+  #wo-print .wo-foot { display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 1.5px solid #000; margin-top: 4mm; padding-top: 1mm; font-weight: 700; font-size: 9.5pt; }
+  #wo-print.wo-measure { display: block; position: absolute; visibility: hidden; top: 0; right: 0; }
+  @page wo-page { size: A4 portrait; margin: 8mm 10mm; }
+  @media print {
+    body.wo-printing > *:not(#wo-print) { display: none !important; }
+    body.wo-printing #wo-print { display: block; page: wo-page; }
+  }
+
+  @media print {
+    .sidebar, .filter-bar, .no-print, .form-actions { display: none !important; }
+    .main { padding: 0; }
+    .panel { border: none; padding: 0; }
+    body { background: #fff; }
+    .page-head { border-bottom: 2px solid #000; margin-bottom: 16px; padding-bottom: 10px; }
+    table.data-tbl { min-width: 0; }
+    .tbl-wrap { overflow: visible; border: none; }
+    table.data-tbl th { background: #E5E5E5 !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
+  /* ============ VS: زيارات — صفحات جديدة ============ */
+  .vs-badge {
+    display: inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .vs-badge.full { background: #E4E9F5; color: #2E4A9E; }
+  .vs-badge.simple { background: var(--row-alt); color: var(--ink-soft); border: 1px solid var(--line); }
+  .vs-badge.open { background: var(--bad-bg); color: var(--bad); }
+  .vs-badge.closed { background: var(--good-bg); color: var(--good); }
+  .vs-badge.waiting { background: var(--amber-soft); color: #8A5A10; }
+
+  .vs-type-toggle { display: flex; gap: 10px; flex-wrap: wrap; }
+  .vs-type-toggle label {
+    display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line);
+    border-radius: 8px; padding: 10px 16px; font-size: 13.5px; font-weight: 600;
+    color: var(--ink); cursor: pointer; background: #fff; transition: border-color .15s, background .15s;
+  }
+  .vs-type-toggle label.checked { border-color: var(--navy); background: var(--row-alt); }
+  .vs-type-toggle input { width: 16px; height: 16px; }
+
+  .vs-summary-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  .vs-stat {
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 18px; min-width: 130px;
+  }
+  .vs-stat .n { font-size: 21px; font-weight: 700; color: var(--navy); }
+  .vs-stat .l { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+
+  .vs-area-pick {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;
+  }
+  .vs-area-pick .hint { font-size: 12.5px; color: var(--ink-soft); }
+
+  table.vs-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.vs-tbl th {
+    text-align: right; font-size: 12px; font-weight: 600; color: var(--ink-soft);
+    padding: 10px 12px; border-bottom: 1.5px solid var(--line); white-space: nowrap;
+  }
+  table.vs-tbl td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  table.vs-tbl tbody tr:hover { background: var(--row-alt); }
+  .vs-code { font-family: Consolas, monospace; font-weight: 700; color: var(--navy); }
+  .vs-note-count { font-size: 12px; color: var(--ink-soft); }
+  .vs-note-count b { color: var(--ink); }
+
+  .vs-open-btn {
+    background: var(--navy); color: #fff; border: none; border-radius: 7px;
+    padding: 7px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .vs-open-btn:hover { background: var(--navy-soft); }
+  .vs-open-btn.has-notes { background: var(--amber); color: #4A3000; }
+
+  /* ===== Modal ===== */
+  .vs-modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(26,31,30,.55);
+    z-index: 200; align-items: center; justify-content: center; padding: 20px;
+  }
+  .vs-modal-overlay.open { display: flex; }
+  .vs-modal {
+    background: #fff; border-radius: 12px; width: 100%; max-width: 560px;
+    max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  .vs-modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 22px; border-bottom: 1px solid var(--line);
+  }
+  .vs-modal-head h3 { font-size: 16px; }
+  .vs-modal-head .sub { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
+  .vs-modal-close {
+    background: none; border: none; font-size: 20px; color: var(--ink-soft); cursor: pointer;
+    line-height: 1; padding: 4px;
+  }
+  .vs-modal-body { padding: 20px 22px; }
+  .vs-existing-notes { margin-bottom: 16px; }
+  .vs-note-item {
+    background: var(--row-alt); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px; font-size: 13px; position: relative;
+  }
+  .vs-note-item .meta { font-size: 11px; color: var(--ink-soft); margin-top: 5px; }
+  .vs-note-item .del {
+    position: absolute; left: 10px; top: 10px; color: var(--bad); cursor: pointer;
+    font-size: 12px; background: none; border: none;
+  }
+  .vs-modal-foot {
+    padding: 16px 22px; border-top: 1px solid var(--line); display: flex;
+    gap: 10px; justify-content: flex-start;
+  }
+  .vs-attach-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .vs-attach-btn {
+    background: #fff; border: 1.5px dashed var(--line); border-radius: 7px;
+    padding: 8px 14px; font-size: 12.5px; color: var(--ink-soft); cursor: pointer;
+  }
+  .vs-attach-name { font-size: 12px; color: var(--ink-soft); }
+
+  /* ============ VS2: أداء المشرفين / خطاب الزيارة / سجل الزيارات ============ */
+  .vs-locked {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 70px 20px; color: var(--ink-soft);
+  }
+  .vs-locked .ic { font-size: 34px; margin-bottom: 10px; }
+  .vs-locked h3 { color: var(--ink); font-size: 15px; margin-bottom: 6px; }
+
+  .vs-perf-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  .vs-perf-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; flex: 1; min-width: 220px; cursor: pointer; transition: border-color .15s, box-shadow .15s;
+  }
+  .vs-perf-card:hover { border-color: var(--navy); box-shadow: 0 2px 10px rgba(27,58,75,.08); }
+  .vs-perf-card .name { font-weight: 700; font-size: 14.5px; margin-bottom: 10px; }
+  .vs-perf-card .metrics { display: flex; gap: 16px; margin-bottom: 10px; }
+  .vs-perf-card .metrics div { font-size: 11.5px; color: var(--ink-soft); }
+  .vs-perf-card .metrics b { display: block; font-size: 18px; color: var(--navy); font-weight: 700; }
+  .vs-bar-track { height: 8px; background: var(--row-alt); border-radius: 5px; overflow: hidden; }
+  .vs-bar-fill { height: 100%; background: var(--navy); border-radius: 5px; }
+  .vs-bar-fill.amber { background: var(--amber); }
+  .vs-bar-label { font-size: 11px; color: var(--ink-soft); margin-top: 4px; }
+
+  .vs-detail-panel {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px 22px; margin-top: 18px;
+  }
+  .vs-detail-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .vs-detail-head h3 { font-size: 15.5px; }
+  .vs-close-detail { background: none; border: none; color: var(--ink-soft); font-size: 13px; cursor: pointer; }
+
+  .vs-notice-box {
+    background: var(--row-alt); border: 1px dashed var(--line); border-radius: 10px;
+    padding: 18px 20px; margin-top: 16px; font-size: 13.5px; line-height: 1.9;
+  }
+  .vs-notice-box h4 { font-size: 14px; margin-bottom: 10px; }
+  .vs-notice-box .sign-line { margin-top: 18px; display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-soft); }
+
+  .vs-search-bar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; align-items: flex-end; }
+  .vs-search-bar .f-item { min-width: 170px; }
+
+  .dd[disabled], select[disabled] { background: var(--row-alt); color: var(--ink-soft); cursor: not-allowed; }
+
+  /* ============ VS3: تبويبات الأنواع، بند جديد، الصيانة الوقائية، نماذج الطباعة ============ */
+  .f-item.wide { grid-column: 1 / -1; }
+  .vs-kind-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .vs-kind-tab {
+    padding: 9px 16px; font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap;
+  }
+  .vs-kind-tab.active { color: var(--navy); border-bottom-color: var(--navy); }
+  .vs-kind-tab .cnt { color: var(--ink-soft); font-weight: 400; font-size: 11.5px; }
+
+  .vs-badge.resolved { background: var(--good-bg); color: var(--good); }
+  .vs-badge.unresolved { background: var(--bad-bg); color: var(--bad); }
+  .vs-badge.not-reviewed { background: var(--row-alt); color: var(--ink-soft); border: 1px solid var(--line); }
+  .vs-badge.handed { background: #E4E9F5; color: #2E4A9E; }
+
+  .vs-verify-row { display: flex; gap: 8px; margin-top: 10px; }
+  .vs-verify-btn {
+    flex: 1; border: 1.5px solid var(--line); border-radius: 7px; background: #fff;
+    padding: 9px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink);
+  }
+  .vs-verify-btn.resolved.active { background: var(--good-bg); border-color: var(--good); color: var(--good); }
+  .vs-verify-btn.unresolved.active { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+
+  /* نماذج الطباعة الرسمية */
+  .vs-print-page {
+    background: #fff; max-width: 780px; margin: 0 auto; padding: 46px 56px;
+    font-size: 14px; line-height: 2; color: #000;
+  }
+  .vs-print-page .p-date { text-decoration: underline; font-weight: 700; margin-bottom: 30px; }
+  .vs-print-page .p-to { text-align: left; font-weight: 700; margin-bottom: 4px; }
+  .vs-print-page .p-subject { text-decoration: underline; font-weight: 700; text-align: center; margin: 18px 0; }
+  .vs-print-page .p-body { margin-bottom: 14px; }
+  .vs-print-page .p-sign { margin-top: 40px; }
+  .vs-print-page .p-sign .ttl { font-weight: 700; }
+  .vs-print-page .p-sign .nm { margin-top: 28px; font-weight: 700; }
+  .vs-print-page table.p-sup-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+  .vs-print-page table.p-sup-table th, .vs-print-page table.p-sup-table td {
+    border: 1px solid #000; padding: 6px 10px; text-align: center; font-weight: 700;
+  }
+  .vs-print-page .p-report-title { text-align: center; font-weight: 700; font-size: 16px; margin-bottom: 14px; }
+  .vs-print-page .p-section-head { color: #C00000; font-weight: 700; text-decoration: underline; margin: 18px 0 8px; }
+  .vs-print-page .p-item-code { color: #C00000; font-weight: 700; text-decoration: underline; }
+  .vs-print-page .p-note-line { margin: 2px 0 2px 18px; }
+  .vs-print-page .p-mark { padding: 1px 8px; border-radius: 3px; font-weight: 700; }
+  .vs-print-page .p-mark.resolved { background: #00B050; color: #000; }
+  .vs-print-page .p-mark.unresolved { background: #FF0000; color: #fff; }
+  .vs-print-page .p-mark.not-reviewed { background: #FFFF00; color: #000; }
+  .vs-print-view-overlay {
+    display: none; position: fixed; inset: 0; background: #525659; z-index: 300;
+    overflow-y: auto; padding: 30px 16px;
+  }
+  .vs-print-view-overlay.open { display: block; }
+  .vs-print-toolbar {
+    max-width: 780px; margin: 0 auto 14px; display: flex; justify-content: flex-end; gap: 10px;
+  }
+  .vs-print-toolbar button {
+    background: #fff; border: none; border-radius: 6px; padding: 9px 18px; font-size: 13px;
+    font-weight: 600; cursor: pointer;
+  }
+  @media print {
+    body * { visibility: hidden; }
+    .vs-print-view-overlay, .vs-print-view-overlay * { visibility: visible; }
+    .vs-print-view-overlay { position: absolute; inset: 0; background: #fff; padding: 0; overflow: visible; }
+    .vs-print-toolbar { display: none; }
+    .vs-print-page { box-shadow: none; max-width: 100%; }
+  }
+</style>
+<body>
+<div class="app">
+
+  <!-- ============ MOBILE TOPBAR ============ -->
+  <div class="mobile-topbar">
+    <div class="brand-mini">
+      <div class="dot" id="logoMiniSlot"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NjAiIGhlaWdodD0iMTMwMCI+PHBhdGggZmlsbD0iIzE0OTI0OSIgZD0iTTg5MiA0ODFjMy45NyA0LjY2IDQuMTIgOS4wNCA0LjEzIDE1LjAxLjAxIDEuMjEuMDEgMi40Mi4wMiAzLjY3djQuMDNjMCAxLjQzIDAgMi44NS4wMSA0LjI4LjAxIDMuOTMuMDEgNy44NS4wMSAxMS43OGwuMDMgMTIuN2MuMDIgMTAuMjMuMDMgMjAuNDUuMDQgMzAuNjcgMCA0LjgyLjAxIDkuNjQuMDEgMTQuNDUuMDIgMTYuMDEuMDMgMzIuMDIuMDQgNDguMDMgMCA0LjE2IDAgOC4zMS4wMSAxMi40NnYzLjEzYzAgMTYuNzMuMDMgMzMuNDUuMDYgNTAuMTguMDQgMTcuMTcuMDUgMzQuMzQuMDYgNTEuNTJxMCAxNC40Ni4wMyAyOC45MmMuMDMgOC4yMS4wMyAxNi40Mi4wMiAyNC42MyAwIDQuMTkgMCA4LjM4LjAyIDEyLjU3LjAyIDMuODMuMDIgNy42NyAwIDExLjUxIDAgMi4wNC4wMSA0LjA3LjAzIDYuMTEtLjA1IDcuNjEtMS4wNSAxMy41NC00LjUyIDIwLjM1LTYuODkgMi41Ny0xMy43MiAyLjMxLTIxIDIuMy0xLjM2IDAtMi43My4wMS00LjA5LjAxLTIuODUuMDEtNS43LjAxLTguNTQuMDEtMy42NC0uMDEtNy4yNy4wMS0xMC45MS4wMy0yLjgxLjAxLTUuNjIuMDItOC40My4wMS0xLjk5IDAtMy45OC4wMi01Ljk2LjAzLTYuNDQtLjAzLTExLjQtLjItMTcuMDctMy4zOS0yLjg3LTQuODMtMy40My04Ljg1LTMuNC0xNC4zNS0uMDEtLjgzLS4wMS0xLjY1LS4wMi0yLjUxLS4wMi0yLjc1LS4wMS01LjUxLS4wMS04LjI3bC0uMDMtNS45NWMtLjAzLTUuMzctLjA0LTEwLjc0LS4wNS0xNi4xMi0uMDEtNS42MS0uMDMtMTEuMjMtLjA2LTE2Ljg1LS4wNC0xMC42My0uMDctMjEuMjctLjA5LTMxLjlxLS4wNDUtMTguMTY1LS4xMi0zNi4zM2MtLjA5LTI0LjkxLS4xNi00OS44MS0uMjItNzQuNzJsLTItM2MtNC41Ni41Ny03Ljk3IDIuNS0xMS44MSA0Ljg4LS42NS4zOS0xLjMuNzktMS45NyAxLjItNS41NyAzLjQzLTEwLjk2IDcuMTEtMTYuMzMgMTAuODQtNC4wNSAyLjgzLTguMTUgNS41Ni0xMi4zMyA4LjItNi42NiA0LjIzLTEzLjE3IDguNjgtMTkuNjggMTMuMTMtMTIuODIgOC43NS0yNS43OCAxNy4yNi0zOC44OCAyNS41Ni03Ljg5IDUuMDEtMTUuNjQgMTAuMjMtMjMuMzEgMTUuNTctMTEuMjQgNy44LTIyLjY3IDE1LjI4LTM0LjE2IDIyLjY5LTUuNzcgMy43My0xMS41MiA3LjQ3LTE3LjI4IDExLjIyLTQuMzYgMi44NC04LjczIDUuNjYtMTMuMTIgOC40Ni01LjE1IDMuMjktMTAuMjIgNi42Ni0xNS4yMSAxMC4yYTk1OSA5NTkgMCAwIDEtMTEuODYgOC4xN2MtLjgxLjU2LTEuNjMgMS4xMi0yLjQ3IDEuNjktMS42OCAxLjE1LTMuMzcgMi4zLTUuMDUgMy40Ni0yLjQ5IDEuNy00Ljk4IDMuNC03LjQ3IDUuMTEtNy45NiA1LjQ2LTE1Ljk1IDEwLjg5LTI0IDE2LjIzLTQuMTggMi43OC04LjMxIDUuNjQtMTIuNDEgOC41NC00IDIuNzgtOC4wNiA1LjQ1LTEyLjEzIDguMTItMy45MyAyLjYtNy43IDUuMzQtMTEuNDUgOC4xOC0zLjYyIDIuNjktNy4zNSA1LjIxLTExLjA4IDcuNzQtMS42OCAxLjE0LTMuMzYgMi4yOS01LjA1IDMuNDMtLjQxLjI5LS40MS4yOS0yLjUyIDEuNzItMy41NyAyLjQ0LTcuMTIgNC44OS0xMC42OCA3LjM1LTUuMTUgMy41NS0xMC4zNCA3LjA0LTE1LjU2IDEwLjUtNS4yOCAzLjQ5LTEwLjQyIDcuMTMtMTUuNTIgMTAuODgtNS43NCA0LjE0LTExLjY5IDcuOTctMTcuNiAxMS44Ni02LjEyIDQuMDQtMTIuMTIgOC4yMi0xOC4wNyAxMi40OS00LjYgMy4zMS05LjI3IDYuNDctMTQgOS41OC0yLjk3IDEuOTgtNS45MyAzLjk1LTguODkgNS45My0yLjA0IDEuMzYtNC4wOCAyLjctNi4xMiA0LjA0LTYuMTggNC4wNi0xMi4xNSA4LjMyLTE4LjAzIDEyLjgtMy43OSAyLjg2LTcuNjggNS41OS0xMS41OCA4LjMxLTUuNzQgNC42NC03LjI1IDguODctOC4zOCAxNS45Mi0uMjUgMy4xOC0uMjcgNi4zNC0uMjUgOS41M3YyLjc3Yy0uMDEgMy4wNSAwIDYuMDkuMDEgOS4xNCAwIDIuMi0uMDEgNC4zOS0uMDEgNi41OCAwIDUuOTQgMCAxMS44OS4wMSAxNy44My4wMSA2LjIyLjAxIDEyLjQ1LjAxIDE4LjY4IDAgMTAuNDUuMDEgMjAuOS4wMiAzMS4zNi4wMiAxMC43NC4wMyAyMS40OC4wMiAzMi4yMnY0LjAxYzAgMTIuODcuMDEgMjUuNzQuMDIgMzguNjF2MTEuMTFjMCA1LjgyLjAxIDExLjY1LjAyIDE3LjQ3djYuNDFjMCAyLjkyLjAxIDUuODMuMDIgOC43NSAwIC40MiAwIC40Mi0uMDEgMi41NS4wNiAxNC45LjA2IDE0LjkgNi4xNCAyMC45OCAzLjc0IDEuMTkgNy40MiAxLjE0IDExLjMgMS4xM2gyLjI0YzIuNS4wMSA1IC4wMSA3LjQ5IDAgMS44LjAxIDMuNi4wMSA1LjQxLjAxIDQuOTYuMDEgOS45Mi4wMSAxNC44OC4wMSA1LjM1IDAgMTAuNyAwIDE2LjA0LjAxIDEwLjQ4IDAgMjAuOTYuMDEgMzEuNDQuMDFoMjUuNTVjMjQuMTMuMDEgNDguMjYuMDIgNzIuMzguMDJoNy45YzIxLjEyLS4wMSA0Mi4yNSAwIDYzLjM3LjAyIDIxLjY4LjAxIDQzLjM1LjAyIDY1LjAzLjAyIDEyLjE4IDAgMjQuMzUgMCAzNi41My4wMSAxMC4zNi4wMSAyMC43My4wMSAzMS4wOS4wMSA1LjI5LS4wMSAxMC41OC0uMDEgMTUuODggMHE3LjI2LjAxNSAxNC41MiAwYzEuNzUgMCAzLjUxIDAgNS4yNi4wMSAyLjM4IDAgNC43NiAwIDcuMTQtLjAxLjM0IDAgLjM0IDAgMi4wNy4wMSA0LjE5LS4wMyA3LjU4LS43NCAxMS40OC0yLjI2IDIuNDgtNC4zNSAzLjM3LTcuNDYgMy4zNi0xMi40NSAwLTEuMjguMDEtMi41Ni4wMS0zLjg4bC0uMDMtNC4yMXYtNC40N2MwLTQuMDMtLjAxLTguMDYtLjA0LTEyLjA5LS4wMS00LjIyLS4wMi04LjQzLS4wMi0xMi42NS0uMDEtNy45OC0uMDMtMTUuOTYtLjA2LTIzLjkzLS4wNC05LjA5LS4wNS0xOC4xOC0uMDctMjcuMjYtLjA5LTU1Ljk2LS4wOS01NS45Ni0zLjE1LTYxLjA2LTYuNDMtMi4zMy0xMi40NC0yLjI0LTE5LjIzLTIuMTdsLTUuNzUuMDNjLTIuMDkuMDEtNC4xNy4wMi02LjI2LjA0LTYuOTMuMDUtMTMuODcuMDYtMjAuOC4wNy0xLjY5LjAxLTMuMzcuMDEtNS4wNS4wMi0zMy4zNy4wNy02Ni43My0uMy0xMDAuMDktLjYyLTEyLjE5LS4xMS0yNC4zOC0uMjItMzYuNTctLjMyLTguNzQtLjA2LTE3LjQ3LS4xNC0yNi4yMS0uMjMtNS4xNi0uMDUtMTAuMzItLjEtMTUuNDgtLjEzLTQuOC0uMDMtOS41OS0uMDgtMTQuMzktLjE0LTEuNzUtLjAyLTMuNS0uMDMtNS4yNS0uMDQtMi40LS4wMS00Ljc5LS4wNC03LjE4LS4wN2gtMi4wOGMtNC45My0uMS04LjMxLTEuMzEtMTIuNjYtMy40NC0xMi4zNi0yMC42LTMtNDcuOTgtMy03MiA0LTUgNC01IDYtNiAxLjg0LS4xIDMuNjktLjE0IDUuNTQtLjE1LjU5LS4wMS41OS0uMDEgMy41OC0uMDMgMS4zMSAwIDIuNjEtLjAxIDMuOTYtLjAxIDEuMzktLjAxIDIuNzgtLjAyIDQuMTctLjAyIDMuMDItLjAyIDYuMDQtLjA0IDkuMDYtLjA1IDQuODUtLjAyIDkuNzEtLjA1IDE0LjU2LS4wOCA2Ljk2LS4wNCAxMy45Mi0uMDcgMjAuODctLjExIDE2LjM0LS4wOCAzMi42Ny0uMTcgNDkuMDEtLjI2IDMuNjQtLjAzIDcuMjgtLjA1IDEwLjkyLS4wNyAzMC41NS0uMTcgNjEuMS0uNDMgOTEuNjUtLjc1IDg5Ljg5LS45NCA4OS44OS0uOTQgMTIxLjQ5LS4wOS42My4wMS42My4wMSAzLjc4LjA5IDYuNC4yMiAxMi4yMi45MSAxOC40MSAyLjUzIDMuMTkgNC45OSA0LjEyIDguNDkgNC4xMyAxNC4zOC4wMSAxLjEuMDEgMi4yLjAxIDMuMzN2My42NWMwIC42NCAwIC42NC4wMSAzLjg4LjAxIDMuNTYuMDEgNy4xMi4wMSAxMC42OCAwIDMuODQuMDEgNy42OC4wMiAxMS41Mi4wMSA4LjM5LjAyIDE2Ljc4LjAyIDI1LjE3IDAgNS4yNC4wMSAxMC40OC4wMSAxNS43MmwuMDMgNDMuNTF2MTQuMTJjMCAxNS4xNi4wMiAzMC4zMi4wNSA0NS40OHEuMDMgMjMuMzQuMDMgNDYuNjggMCAxMy4xMS4wMyAyNi4yMmMuMDEgNy40NC4wMiAxNC44Ny4wMSAyMi4zMSAwIDMuOCAwIDcuNi4wMSAxMS4zOS4wMiA0LjEyLjAxIDguMjMgMCAxMi4zNC4wMSAxLjIxLjAxIDIuNDEuMDIgMy42NS0uMDYgMTAuMy0uMDYgMTAuMy0zLjM5IDE0Ljk3LTQuNTggMy4wNi04LjY2IDMuMTItMTQuMDggMy4xMmgtMy43NGMtMS4zOC0uMDEtMi43NS0uMDEtNC4xMy0uMDEtMS40Ny0uMDEtMi45NC0uMDEtNC40MS0uMDEtNC4wOSAwLTguMTctLjAxLTEyLjI2LS4wMi00LjQ4LS4wMS04Ljk2LS4wMS0xMy40NC0uMDItOS4wNS0uMDEtMTguMS0uMDItMjcuMTUtLjA0LTcuNzQtLjAyLTE1LjQ3LS4wMy0yMy4yLS4wNGEzMDIyOTMgMzAyMjkzIDAgMCAxLTEyNC45MS0uMjNjLS43MSAwLTEuNDIgMC0yLjE1LS4wMS0zLjYzIDAtNy4yNS0uMDEtMTAuODctLjAybC03Ni4wOC0uMTVjLTI0LjU3LS4wNS00OS4xNS0uMDktNzMuNzItLjE0LS43NiAwLTEuNTItLjAxLTIuMzEtLjAxLTcuNjctLjAxLTE1LjM0LS4wMy0yMy0uMDRsLTQ2LjgzLS4wOWMtLjcxLS4wMS0xLjQzLS4wMS0yLjE3LS4wMUMyODYgMTI3MiAyODYgMTI3MiAyODEgMTI2OWMtNC40OC03Ljc5LTQuMTUtMTUuODYtNC4xLTI0LjU5di0zLjE1YzAtMy40Ny4wMi02Ljk1LjAzLTEwLjQyIDAtMi41LjAxLTUgLjAxLTcuNDkuMDEtNS4zNS4wMi0xMC43LjA0LTE2LjA1LjAyLTcuNTIuMDMtMTUuMDQuMDUtMjIuNTcuMDUtMzQuOTUuMTUtNjkuOTEuMjYtMTA0Ljg2bC4wMy0xMC4yMXYtMi41NmMuMDQtMTMuODMuMDgtMjcuNjYuMTEtNDEuNDkuMDMtMTQuMzEuMDctMjguNjMuMTEtNDIuOTUuMDMtOC43Ny4wNS0xNy41NS4wNy0yNi4zMi4wMS01Ljk4LjAzLTExLjk2LjA1LTE3Ljk1LjAxLTMuNDQuMDItNi44OC4wMi0xMC4zMi4wMS0zLjc0LjAyLTcuNDcuMDQtMTEuMnYtMy4yN2MuMDYtOC43NC41NS0xNi42MyA2LjI4LTIzLjYgNS4zMS01LjE5IDExLjUtOS4wOCAxNy42OC0xMy4xNCA1LjU2LTMuNjYgMTEuMDUtNy40NSAxNi41My0xMS4yMiA0LjU5LTMuMTQgOS4xOS02LjI1IDEzLjgyLTkuMzIgMi4yMi0xLjQ5IDQuNDItMy4wMiA2LjU5LTQuNTcgNC4xLTIuODkgOC4yNi01LjY3IDEyLjQ0LTguNDQgNi4zNi00LjIgMTIuNTktOC41NiAxOC44LTEyLjk4IDQuOTgtMy41MyAxMC4wMi02Ljk3IDE1LjE0LTEwLjMyIDIuNDEtMS42MSA0Ljc3LTMuMjYgNy4xNC00Ljk0IDkuMTMtNi40IDE4LjQ4LTEyLjUgMjcuNzctMTguNjcgMTEuNzUtNy44MSAyMy40My0xNS43IDM0Ljk3LTIzLjg0IDQuNzUtMy4zMyA5LjU3LTYuNTUgMTQuNDItOS43NSAzLjU1LTIuMzUgNy4wNi00Ljc1IDEwLjU0LTcuMiA1LTMuNTIgMTAuMDctNi45MiAxNS4xNi0xMC4zLjkxLS42IDEuODItMS4yMSAyLjc1LTEuODMgMy41NS0yLjM2IDcuMTEtNC43MiAxMC42Ni03LjA4IDE1LjI2LTEwLjEzIDMwLjQ4LTIwLjM0IDQ1LjMyLTMxLjA4IDMuMjItMi4zMiA2LjUzLTQuNTEgOS44NC02LjcgNC4zMy0yLjg4IDguNjMtNS44MiAxMi45My04Ljc0Ljk2LS42NiAxLjkyLTEuMzEgMi45LTEuOTggNi42Ni00LjU1IDEzLjI2LTkuMTcgMTkuODMtMTMuODMgNC43Ny0zLjM5IDkuNi02LjY2IDE0LjQ4LTkuODggNC4yNy0yLjg0IDguNS01LjczIDEyLjczLTguNjMuODItLjU2IDEuNjUtMS4xMyAyLjUtMS43MSAzLjUzLTIuNDIgNy4wNi00Ljg0IDEwLjU3LTcuMyA2LjU5LTQuNjEgMTMuMjgtOS4wNCAyMC4wNC0xMy4zOSA2LjYzLTQuMjYgMTMuMTktOC42MiAxOS43NC0xMy4wMSAyLjYzLTEuNzYgNS4yNi0zLjUyIDcuOS01LjI3Ljk3LS42NSAxLjkzLTEuMyAyLjkzLTEuOTZsNS43My0zLjgxYzUuNjktMy43NyAxMS4zNC03LjYxIDE2Ljk2LTExLjQ5IDguNy01Ljk5IDE3LjQ4LTExLjg2IDI2LjMtMTcuNjcgNS4zMS0zLjUxIDEwLjU0LTcuMSAxNS43LTEwLjgzIDYuNy00LjgyIDEzLjU0LTkuNDEgMjAuNDItMTMuOTUgMi42OC0xLjc3IDUuMzUtMy41NyA4LjAyLTUuMzYgMy42NC0yLjQyIDcuMy00LjggMTEtNy4xMiA1LjE0LTMuMjUgMTAuMTQtNi42OCAxNS4xMy0xMC4xNCA1Ljc1LTMuOTcgMTEuNTUtNy44NyAxNy4zNy0xMS43NC45LS42IDEuOC0xLjIgMi43My0xLjgxIDMuNzEtMi40NyA3LjQyLTQuOTQgMTEuMTQtNy4zOSA1LjY0LTMuNzMgMTEuMTQtNy42IDE2LjYtMTEuNjEgNy42Mi01LjQ5IDE1LjU2LTEwLjU0IDIzLjUtMTUuNTVDODg2LjE1IDQ4MSA4ODYuMTUgNDgxIDg5MiA0ODEiLz48cGF0aCBmaWxsPSIjMjg3NEIzIiBkPSJNNTMgNDc5YzkuNjEuNzQgMTcuNDQgNy41OCAyNSAxMyAyLjAyIDEuNDIgNC4wNCAyLjg1IDYuMDUgNC4yNyA1LjUzIDMuODggMTEuMDQgNy43OSAxNi41MiAxMS43MyA1Ljg0IDQuMiAxMS43NiA4LjI0IDE3Ljc2IDEyLjIgMi45NiAxLjk5IDUuOCA0LjA5IDguNjMgNi4yNSAxMi4xNyA5LjI2IDI0Ljg2IDE3Ljc5IDM3LjU5IDI2LjI1IDQuNjYgMy4wOSA5LjI3IDYuMjMgMTMuODQgOS40NiA4LjkxIDYuMjggMTcuODkgMTIuNDQgMjcuMTIgMTguMjUgMy4yOSAyLjEgNi40NiA0LjMzIDkuNjUgNi41OSAzLjQ5IDIuNDYgNy4wMSA0Ljg5IDEwLjUzIDcuMzFsMi4wNyAxLjQzYzQuNjMgMy4xOCA5LjMgNi4yOSAxMy45OSA5LjM4IDUuNjIgMy43MSAxMSA3LjY1IDE2LjM2IDExLjczIDMuODUgMi44NiA3LjgzIDUuNSAxMS44NCA4LjEzIDQuMjMgMi44IDguNCA1LjcgMTIuNTcgOC42IDMuODEgMi42NiA3LjY1IDUuMjkgMTEuNDggNy45MiAyLjAyIDEuMzkgNC4wNSAyLjc4IDYuMDcgNC4xNyAxLjI0Ljg2IDIuNDkgMS43MSAzLjczIDIuNTcgNS41OCAzLjgzIDExLjEzIDcuNjggMTYuNTggMTEuNyA0Ljk1IDMuNjMgMTAuMDMgNy4wNCAxNS4xNSAxMC40MyA0LjIzIDIuOCA4LjQxIDUuNjYgMTIuNTYgOC41OSAxMS4xOSA3Ljg0IDIyLjUyIDE1LjQ5IDMzLjkxIDIzLjA0IDIuODYgMS45MSA1LjcyIDMuODIgOC41OSA1LjczIDIuNjIgMS43NSA1LjI1IDMuNDkgNy44OSA1LjIzLjc4LjUyIDEuNTcgMS4wNSAyLjM4IDEuNTggMS41NSAxLjAzIDMuMSAyLjA1IDQuNjUgMy4wNyA2LjYxIDQuMzkgMTMuMDYgOC45NyAxOC45OSAxNC4yNy42Ny41OSAxLjM0IDEuMTkgMi4wMyAxLjhDNDI4IDczNSA0MjggNzM1IDQyOSA3NDFjLTMuNzIgNC44NC03LjcgOC4zMS0xMi42MiAxMS44OC0uNzEuNTItMS40MiAxLjA0LTIuMTUgMS41OC0yLjA3IDEuNTItNC4xNSAzLjAzLTYuMjMgNC41NC0xLjAyLjc1LTIuMDUgMS41LTMuMTEgMi4yN3EtMy45MyAyLjg4LTcuODkgNS43M2MtMS45IDEuMzctMy43OSAyLjc1LTUuNjkgNC4xMmwtMi43NiAyYy0xLjU3IDEuMTYtMy4xNCAyLjM1LTQuNjcgMy41OC01Ljk1IDQuNzUtMTIgOC4xNy0xOS43NiA4LjQyLTkuNjQtMS45NS0xOC4yNC04LjMyLTI2LjE5LTEzLjgtNC4xNC0yLjgzLTguMzItNS42LTEyLjQ5LTguMzgtLjkyLS42Mi0xLjg1LTEuMjMtMi44LTEuODctNS4yOC0zLjUyLTEwLjYtNi45OS0xNS45OC0xMC4zNy01LjM0LTMuNDEtMTAuNTktNi45Ni0xNS44NS0xMC40OS0yLjY2LTEuNzgtNS4zMy0zLjU2LTgtNS4zMy04NC42OC01Ni40Ni04NC42OC01Ni40Ni04Ni41OS01Ny43NC0xLjI3LS44NC0yLjU0LTEuNjgtMy44LTIuNTMtMi44NS0xLjktNS43LTMuNzktOC41NC01LjctMTIuODQtOC42LTI1Ljg5LTE2LjgxLTM5LjExLTI0LjgyLTEuNjEtLjk5LTMuMTktMi4wNC00Ljc3LTMuMDloLThjLS43OCAyLjc3LTEuMTIgNS4yMS0xLjExIDguMDggMCAuODEuMDEgMS42Mi4wMSAyLjQ2IDAgLjg4LjAxIDEuNzcuMDIgMi42OCAwIC45NSAwIDEuOS4wMSAyLjg4LjAxIDMuMjEuMDMgNi40MS4wNSA5LjYybC4wMyA2Ljk1Yy4wMiA1LjcyLjA1IDExLjQ0LjA4IDE3LjE2LjA0IDYuODguMDcgMTMuNzYuMDkgMjAuNjMuMDIgMy42MS4wMyA3LjIxLjA1IDEwLjgyIDAgLjM2IDAgLjM2LjAxIDIuMmwuMDkgMjAuNTRjLjE1IDMzLjE1LjI4IDY2LjMxLjQgOTkuNDYgMCAxLjcuMDEgMy40MS4wMSA1LjExLjI5IDgwLjI5LjQxIDE2MC41OC40NCAyNDAuODcgMCAxMy40NC4wMSAyNi44Ny4wMyA0MC4zLjAxIDE1LjMzLjAyIDMwLjY2LjAyIDQ1Ljk5IDAgNy44NSAwIDE1LjcxLjAxIDIzLjU2LjAxIDYuNTQuMDEgMTMuMDcuMDEgMTkuNi0uMDEgMy4zLS4wMSA2LjU5IDAgOS44OC4wMSAzLjU2IDAgNy4xMSAwIDEwLjY3IDAgMS4wMi4wMSAyLjAzLjAxIDMuMDgtLjA0IDkuMTQtLjMzIDE4LjE0LTYuMjYgMjUuNDYtNi40MyAzLjQ5LTEyLjIyIDMuNDItMTkuNDMgMy4zNmgtMy42MmMtMi41MSAwLTUuMDItLjAxLTcuNTQtLjAyLTMuODMtLjAzLTcuNjYtLjAyLTExLjUtLjAyLTIuNDUgMC00LjktLjAxLTcuMzQtLjAyaC0zLjQ2Yy05LjQyLS4wOC0xNS4xOC0uMzctMjIuMTEtNy4zLTIuMTYtNy4wMS0yLjI4LTEzLjUzLTIuMjUtMjAuODMgMC0xLjI5IDAtMi41OC0uMDEtMy45MSAwLTMuNTggMC03LjE2LjAxLTEwLjc1LjAxLTMuODkgMC03Ljc5IDAtMTEuNjhxLS4wMTUtMTAuMjQ1IDAtMjAuNDljLjAxLTEwLjE2LjAxLTIwLjMxIDAtMzAuNDcgMC0xNy4wOCAwLTM0LjE3LjAxLTUxLjI1LjAxLTE2LjkzLjAxLTMzLjg2LjAxLTUwLjc4di0xNi4wMWMwLTQwLjEuMDEtODAuMTkuMDMtMTIwLjI5LjAxLTM1LjYyLjAyLTcxLjI0LjAxLTEwNi44NnYtMzAuNzZjMC0yOS43Ni4wMS01OS41My4wMS04OS4yOSAwLTEuMDYuMDEtMi4xMi4wMS0zLjIxdi01Ny4yYzAtMTkuMDkuMDEtMzguMTguMDItNTcuMjh2LTMwLjI4YzAtNi43NS4wMS0xMy40OS4wMS0yMC4yNCAwLTMuODQuMDEtNy42OCAwLTExLjUyIDAtNC4xNS4wMS04LjI5LjAxLTEyLjQ0di0zLjU5Yy4wNS0yMS40My4wNS0yMS40MyA0LjEzLTI2Ljg3Ii8+PHBhdGggZmlsbD0iIzI4NzRiMyIgZD0iTTYxNSAxNDRjMTcuMzIgMCAzNy45NyAyMS40MSA1MCAzM2wxLjk0IDEuNzljNS43NiA1LjQzIDEwLjM2IDExLjg3IDE1LjA2IDE4LjIxLjYzLjg0IDEuMjYgMS42NyAxLjkxIDIuNTQgMTcuNDIgMjMuODEgMjUuNTQgNTMuODUgMjUuNCA4My4xNSAwIC42MSAwIC42MS0uMDEgMy43MS0uMTMgOS44NC0xLjE2IDE5LjAyLTMuMyAyOC42LS4zNCAxLjY3LS42OSAzLjM1LTEuMDMgNS4wMi04LjQ2IDM5LjYxLTMwLjE2IDczLjE3LTUyLjg4IDEwNS45OS00LjggNi45Ni05LjM2IDE0LjA2LTEzLjkyIDIxLjE4LTEuMDggMS42Ny0yLjIgMy4zMy0zLjMyIDQuOTgtMS43MSAyLjYyLTMuMTIgNS4yLTQuNDcgOC4wMi0yLjI0IDQuNTYtNC41NiA5LjA1LTYuOTYgMTMuNTItMTEuMzQgMjEuMi0xOS41MiA0Mi44Mi0yNS43OSA2Ni0uNTIgMS44Ny0xLjA2IDMuNzQtMS42IDUuNi00LjE4IDE1LjQ4LTQuMjQgMzIuNDMtMy45NyA0OC4zOC0uMjEgMTEuNDYtLjIxIDExLjQ2LTMuMDYgMTQuMzEtMTQuNiAwLTI3LjMyLTEyLjg3LTM4LTIyLS45My0uNzctMS44NS0xLjU0LTIuODEtMi4zNC0xMS41Mi05LjktMjAuNC0yMS43MS0yOC4xOS0zNC42Ni0uNjMtMS0xLjI1LTEuOTktMS45LTMuMDItNC4xLTYuNjktNy4wOC0xMy41MS05Ljg0LTIwLjgzQzUwNyA1MjIgNTA3IDUyMiA1MDUgNTE5Yy0xNC4wNC00Mi4yLTkuNDktODcuMTEgOS43Ny0xMjYuNzQgMi40MS00LjgxIDQuOTYtOS41MSA3Ljg0LTE0LjA2IDEuMTQtMS44IDIuMjEtMy42NSAzLjI2LTUuNTEgMi4xNC0zLjc3IDQuNTEtNy4zNSA2Ljk0LTEwLjk0IDMuNTUtNS4yOCA3LjA1LTEwLjU5IDEwLjQ0LTE1Ljk4IDEuNjUtMi42MSAzLjMxLTUuMjEgNC45OC03LjgxIDMuOS02LjEzIDcuNjYtMTIuMzUgMTEuMzktMTguNTguNjUtMS4wNyAxLjI5LTIuMTQgMS45NS0zLjI0IDMuMTktNS4zMiA2LjMtMTAuNjYgOS4yOC0xNi4xIDEuMTEtMS45NyAyLjI4LTMuODkgMy40OC01LjgxQzU4Ny44NiAyNzIuMzkgNTk4LjQgMjQ3LjUxIDYwNiAyMjNsMS4zOC00LjJjNy42Ni0yMy45NSA5LjI3LTQ3LjgyIDYuNjItNzIuOHoiLz48cGF0aCBmaWxsPSIjMTQ5MjQ5IiBkPSJNNDgzIDMyYzEzLjY1LTEuNDUgMjcuNzQgMTMuMiAzOCAyMXYyYy41NC4yMiAxLjA5LjQ0IDEuNjQuNjYgMy4xNiAxLjc5IDUuNTMgNC4yMSA4LjA1IDYuNzguMjYuMjcuMjYuMjcgMS42MSAxLjYzIDQuOTEgNS4wNSA5LjQ0IDEwLjMxIDEzLjcgMTUuOTMuNDYuNi45MiAxLjIxIDEuMzkgMS44MyAxOS40MiAyNS44MyAyOS45IDUzLjU1IDMwLjU2IDg1Ljk3LjA1IDIuMDUuMTMgNC4wOS4yMSA2LjE0LjczIDI5LjgyLTcuMzEgNTguODMtMjEuMTYgODUuMDYtLjYgMS4yMi0xLjIgMi40NS0xLjggMy42OC0zLjQ4IDcuMTctNy4xNiAxNC4xOS0xMS4yIDIxLjA3LS4zOC42NS0uNzYgMS4zLTEuMTUgMS45Ni0zLjcyIDYuMjUtNy43OSAxMi4yNi0xMS44NSAxOC4yOS0xNi44OCAyNS4xNi0xNi44OCAyNS4xNi0yNCAzNy0xLjM3IDIuMjEtMi43NSA0LjQyLTQuMTIgNi42MkM0ODUuMzkgMzc2LjEgNDcxLjU5IDQwNy4xNyA0NjUgNDQwcS0uMjQgMS4xNy0uNDggMi4zN2MtMy41NyAxOC4yOC0zLjI1IDM3LjA3LTMuNTIgNTUuNjNsLTMgM2MtNi40LTEuOC0xMS40OS00LjI0LTE2Ljg4LTguMTItLjY5LS40OS0xLjM4LS45OC0yLjA5LTEuNDktMjMuMTgtMTYuNTUtNDAuNzctMzYuNTgtNTMuMDMtNjIuMzktLjQ4LS45OC0uOTYtMS45Ny0xLjQ2LTIuOTgtNi45OS0xNC41OC0xMi4xLTI5LjA0LTE0LjU0LTQ1LjAyLS4wOC0uMzYtLjA4LS4zNi0uNTEtMi4xOS0uNjQtMy42Ny0uNzEtNy4zMS0uNzYtMTEuMDItLjAyLS44LS4wMy0xLjU5LS4wNC0yLjQyLS4yMi0xNy43LjA1LTM0LjI5IDUuMzEtNTEuMzcuMzYtMS4yMi43MS0yLjQ0IDEuMDgtMy43Ljg5LTIuODEgMS44Ni01LjU1IDIuOTItOC4zLjE0LS4zOS4xNC0uMzkuODYtMi4zNyA2LjA1LTE2LjEgMTQuOTktMzEuMzMgMjQuMy00NS43MyAyLjE0LTMuMzcgNC4xOC02Ljc4IDYuMjItMTAuMjEgMi44OC00Ljg2IDUuODUtOS42NCA4LjkzLTE0LjM4IDMuODEtNS44NiA3LjQ2LTExLjgyIDExLjA3LTE3LjgxLjI1LS40Mi4yNS0uNDIgMS41NS0yLjU3IDIuNTMtNC4yNCA0LjkyLTguNDggNy4wNy0xMi45MyAyLjk5LTUuNjUgNi4xMS0xMS4yIDkuMzgtMTYuNjkgMy44Ni02LjU4IDcuMjctMTMuMzUgMTAuNi0yMC4yMiAxLjAxLTIuMDcgMi4wMy00LjEzIDMuMDYtNi4xOSA1LjI0LTEwLjY3IDkuMjUtMjEuNjEgMTIuOTYtMzIuOS40Ny0xLjM5Ljk0LTIuNzcgMS40MS00LjE2IDEuMDgtMy4yNiAyLjA4LTYuNTUgMy4wMi05Ljg2LjM4LTEuMy43Ni0yLjYxIDEuMTctMy45IDYuNDctMjEuMjIgNC40OC00Ni4yMSAyLjQtNjguMDh6Ii8+PC9zdmc+Cg==" alt="شعار"></div>
+      <span>الحديثة للغاز الطبيعي</span>
+    </div>
+    <button class="menu-btn" onclick="openSidebar()" aria-label="فتح القائمة">☰</button>
+  </div>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- ============ SIDEBAR ============ -->
+  <nav class="sidebar" id="sidebarNav">
+    <button class="sidebar-close" onclick="closeSidebar()" aria-label="إغلاق القائمة">✕</button>
+    <div class="brand">
+      <div class="brand-mark" id="logoSlot"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NjAiIGhlaWdodD0iMTMwMCI+PHBhdGggZmlsbD0iIzE0OTI0OSIgZD0iTTg5MiA0ODFjMy45NyA0LjY2IDQuMTIgOS4wNCA0LjEzIDE1LjAxLjAxIDEuMjEuMDEgMi40Mi4wMiAzLjY3djQuMDNjMCAxLjQzIDAgMi44NS4wMSA0LjI4LjAxIDMuOTMuMDEgNy44NS4wMSAxMS43OGwuMDMgMTIuN2MuMDIgMTAuMjMuMDMgMjAuNDUuMDQgMzAuNjcgMCA0LjgyLjAxIDkuNjQuMDEgMTQuNDUuMDIgMTYuMDEuMDMgMzIuMDIuMDQgNDguMDMgMCA0LjE2IDAgOC4zMS4wMSAxMi40NnYzLjEzYzAgMTYuNzMuMDMgMzMuNDUuMDYgNTAuMTguMDQgMTcuMTcuMDUgMzQuMzQuMDYgNTEuNTJxMCAxNC40Ni4wMyAyOC45MmMuMDMgOC4yMS4wMyAxNi40Mi4wMiAyNC42MyAwIDQuMTkgMCA4LjM4LjAyIDEyLjU3LjAyIDMuODMuMDIgNy42NyAwIDExLjUxIDAgMi4wNC4wMSA0LjA3LjAzIDYuMTEtLjA1IDcuNjEtMS4wNSAxMy41NC00LjUyIDIwLjM1LTYuODkgMi41Ny0xMy43MiAyLjMxLTIxIDIuMy0xLjM2IDAtMi43My4wMS00LjA5LjAxLTIuODUuMDEtNS43LjAxLTguNTQuMDEtMy42NC0uMDEtNy4yNy4wMS0xMC45MS4wMy0yLjgxLjAxLTUuNjIuMDItOC40My4wMS0xLjk5IDAtMy45OC4wMi01Ljk2LjAzLTYuNDQtLjAzLTExLjQtLjItMTcuMDctMy4zOS0yLjg3LTQuODMtMy40My04Ljg1LTMuNC0xNC4zNS0uMDEtLjgzLS4wMS0xLjY1LS4wMi0yLjUxLS4wMi0yLjc1LS4wMS01LjUxLS4wMS04LjI3bC0uMDMtNS45NWMtLjAzLTUuMzctLjA0LTEwLjc0LS4wNS0xNi4xMi0uMDEtNS42MS0uMDMtMTEuMjMtLjA2LTE2Ljg1LS4wNC0xMC42My0uMDctMjEuMjctLjA5LTMxLjlxLS4wNDUtMTguMTY1LS4xMi0zNi4zM2MtLjA5LTI0LjkxLS4xNi00OS44MS0uMjItNzQuNzJsLTItM2MtNC41Ni41Ny03Ljk3IDIuNS0xMS44MSA0Ljg4LS42NS4zOS0xLjMuNzktMS45NyAxLjItNS41NyAzLjQzLTEwLjk2IDcuMTEtMTYuMzMgMTAuODQtNC4wNSAyLjgzLTguMTUgNS41Ni0xMi4zMyA4LjItNi42NiA0LjIzLTEzLjE3IDguNjgtMTkuNjggMTMuMTMtMTIuODIgOC43NS0yNS43OCAxNy4yNi0zOC44OCAyNS41Ni03Ljg5IDUuMDEtMTUuNjQgMTAuMjMtMjMuMzEgMTUuNTctMTEuMjQgNy44LTIyLjY3IDE1LjI4LTM0LjE2IDIyLjY5LTUuNzcgMy43My0xMS41MiA3LjQ3LTE3LjI4IDExLjIyLTQuMzYgMi44NC04LjczIDUuNjYtMTMuMTIgOC40Ni01LjE1IDMuMjktMTAuMjIgNi42Ni0xNS4yMSAxMC4yYTk1OSA5NTkgMCAwIDEtMTEuODYgOC4xN2MtLjgxLjU2LTEuNjMgMS4xMi0yLjQ3IDEuNjktMS42OCAxLjE1LTMuMzcgMi4zLTUuMDUgMy40Ni0yLjQ5IDEuNy00Ljk4IDMuNC03LjQ3IDUuMTEtNy45NiA1LjQ2LTE1Ljk1IDEwLjg5LTI0IDE2LjIzLTQuMTggMi43OC04LjMxIDUuNjQtMTIuNDEgOC41NC00IDIuNzgtOC4wNiA1LjQ1LTEyLjEzIDguMTItMy45MyAyLjYtNy43IDUuMzQtMTEuNDUgOC4xOC0zLjYyIDIuNjktNy4zNSA1LjIxLTExLjA4IDcuNzQtMS42OCAxLjE0LTMuMzYgMi4yOS01LjA1IDMuNDMtLjQxLjI5LS40MS4yOS0yLjUyIDEuNzItMy41NyAyLjQ0LTcuMTIgNC44OS0xMC42OCA3LjM1LTUuMTUgMy41NS0xMC4zNCA3LjA0LTE1LjU2IDEwLjUtNS4yOCAzLjQ5LTEwLjQyIDcuMTMtMTUuNTIgMTAuODgtNS43NCA0LjE0LTExLjY5IDcuOTctMTcuNiAxMS44Ni02LjEyIDQuMDQtMTIuMTIgOC4yMi0xOC4wNyAxMi40OS00LjYgMy4zMS05LjI3IDYuNDctMTQgOS41OC0yLjk3IDEuOTgtNS45MyAzLjk1LTguODkgNS45My0yLjA0IDEuMzYtNC4wOCAyLjctNi4xMiA0LjA0LTYuMTggNC4wNi0xMi4xNSA4LjMyLTE4LjAzIDEyLjgtMy43OSAyLjg2LTcuNjggNS41OS0xMS41OCA4LjMxLTUuNzQgNC42NC03LjI1IDguODctOC4zOCAxNS45Mi0uMjUgMy4xOC0uMjcgNi4zNC0uMjUgOS41M3YyLjc3Yy0uMDEgMy4wNSAwIDYuMDkuMDEgOS4xNCAwIDIuMi0uMDEgNC4zOS0uMDEgNi41OCAwIDUuOTQgMCAxMS44OS4wMSAxNy44My4wMSA2LjIyLjAxIDEyLjQ1LjAxIDE4LjY4IDAgMTAuNDUuMDEgMjAuOS4wMiAzMS4zNi4wMiAxMC43NC4wMyAyMS40OC4wMiAzMi4yMnY0LjAxYzAgMTIuODcuMDEgMjUuNzQuMDIgMzguNjF2MTEuMTFjMCA1LjgyLjAxIDExLjY1LjAyIDE3LjQ3djYuNDFjMCAyLjkyLjAxIDUuODMuMDIgOC43NSAwIC40MiAwIC40Mi0uMDEgMi41NS4wNiAxNC45LjA2IDE0LjkgNi4xNCAyMC45OCAzLjc0IDEuMTkgNy40MiAxLjE0IDExLjMgMS4xM2gyLjI0YzIuNS4wMSA1IC4wMSA3LjQ5IDAgMS44LjAxIDMuNi4wMSA1LjQxLjAxIDQuOTYuMDEgOS45Mi4wMSAxNC44OC4wMSA1LjM1IDAgMTAuNyAwIDE2LjA0LjAxIDEwLjQ4IDAgMjAuOTYuMDEgMzEuNDQuMDFoMjUuNTVjMjQuMTMuMDEgNDguMjYuMDIgNzIuMzguMDJoNy45YzIxLjEyLS4wMSA0Mi4yNSAwIDYzLjM3LjAyIDIxLjY4LjAxIDQzLjM1LjAyIDY1LjAzLjAyIDEyLjE4IDAgMjQuMzUgMCAzNi41My4wMSAxMC4zNi4wMSAyMC43My4wMSAzMS4wOS4wMSA1LjI5LS4wMSAxMC41OC0uMDEgMTUuODggMHE3LjI2LjAxNSAxNC41MiAwYzEuNzUgMCAzLjUxIDAgNS4yNi4wMSAyLjM4IDAgNC43NiAwIDcuMTQtLjAxLjM0IDAgLjM0IDAgMi4wNy4wMSA0LjE5LS4wMyA3LjU4LS43NCAxMS40OC0yLjI2IDIuNDgtNC4zNSAzLjM3LTcuNDYgMy4zNi0xMi40NSAwLTEuMjguMDEtMi41Ni4wMS0zLjg4bC0uMDMtNC4yMXYtNC40N2MwLTQuMDMtLjAxLTguMDYtLjA0LTEyLjA5LS4wMS00LjIyLS4wMi04LjQzLS4wMi0xMi42NS0uMDEtNy45OC0uMDMtMTUuOTYtLjA2LTIzLjkzLS4wNC05LjA5LS4wNS0xOC4xOC0uMDctMjcuMjYtLjA5LTU1Ljk2LS4wOS01NS45Ni0zLjE1LTYxLjA2LTYuNDMtMi4zMy0xMi40NC0yLjI0LTE5LjIzLTIuMTdsLTUuNzUuMDNjLTIuMDkuMDEtNC4xNy4wMi02LjI2LjA0LTYuOTMuMDUtMTMuODcuMDYtMjAuOC4wNy0xLjY5LjAxLTMuMzcuMDEtNS4wNS4wMi0zMy4zNy4wNy02Ni43My0uMy0xMDAuMDktLjYyLTEyLjE5LS4xMS0yNC4zOC0uMjItMzYuNTctLjMyLTguNzQtLjA2LTE3LjQ3LS4xNC0yNi4yMS0uMjMtNS4xNi0uMDUtMTAuMzItLjEtMTUuNDgtLjEzLTQuOC0uMDMtOS41OS0uMDgtMTQuMzktLjE0LTEuNzUtLjAyLTMuNS0uMDMtNS4yNS0uMDQtMi40LS4wMS00Ljc5LS4wNC03LjE4LS4wN2gtMi4wOGMtNC45My0uMS04LjMxLTEuMzEtMTIuNjYtMy40NC0xMi4zNi0yMC42LTMtNDcuOTgtMy03MiA0LTUgNC01IDYtNiAxLjg0LS4xIDMuNjktLjE0IDUuNTQtLjE1LjU5LS4wMS41OS0uMDEgMy41OC0uMDMgMS4zMSAwIDIuNjEtLjAxIDMuOTYtLjAxIDEuMzktLjAxIDIuNzgtLjAyIDQuMTctLjAyIDMuMDItLjAyIDYuMDQtLjA0IDkuMDYtLjA1IDQuODUtLjAyIDkuNzEtLjA1IDE0LjU2LS4wOCA2Ljk2LS4wNCAxMy45Mi0uMDcgMjAuODctLjExIDE2LjM0LS4wOCAzMi42Ny0uMTcgNDkuMDEtLjI2IDMuNjQtLjAzIDcuMjgtLjA1IDEwLjkyLS4wNyAzMC41NS0uMTcgNjEuMS0uNDMgOTEuNjUtLjc1IDg5Ljg5LS45NCA4OS44OS0uOTQgMTIxLjQ5LS4wOS42My4wMS42My4wMSAzLjc4LjA5IDYuNC4yMiAxMi4yMi45MSAxOC40MSAyLjUzIDMuMTkgNC45OSA0LjEyIDguNDkgNC4xMyAxNC4zOC4wMSAxLjEuMDEgMi4yLjAxIDMuMzN2My42NWMwIC42NCAwIC42NC4wMSAzLjg4LjAxIDMuNTYuMDEgNy4xMi4wMSAxMC42OCAwIDMuODQuMDEgNy42OC4wMiAxMS41Mi4wMSA4LjM5LjAyIDE2Ljc4LjAyIDI1LjE3IDAgNS4yNC4wMSAxMC40OC4wMSAxNS43MmwuMDMgNDMuNTF2MTQuMTJjMCAxNS4xNi4wMiAzMC4zMi4wNSA0NS40OHEuMDMgMjMuMzQuMDMgNDYuNjggMCAxMy4xMS4wMyAyNi4yMmMuMDEgNy40NC4wMiAxNC44Ny4wMSAyMi4zMSAwIDMuOCAwIDcuNi4wMSAxMS4zOS4wMiA0LjEyLjAxIDguMjMgMCAxMi4zNC4wMSAxLjIxLjAxIDIuNDEuMDIgMy42NS0uMDYgMTAuMy0uMDYgMTAuMy0zLjM5IDE0Ljk3LTQuNTggMy4wNi04LjY2IDMuMTItMTQuMDggMy4xMmgtMy43NGMtMS4zOC0uMDEtMi43NS0uMDEtNC4xMy0uMDEtMS40Ny0uMDEtMi45NC0uMDEtNC40MS0uMDEtNC4wOSAwLTguMTctLjAxLTEyLjI2LS4wMi00LjQ4LS4wMS04Ljk2LS4wMS0xMy40NC0uMDItOS4wNS0uMDEtMTguMS0uMDItMjcuMTUtLjA0LTcuNzQtLjAyLTE1LjQ3LS4wMy0yMy4yLS4wNGEzMDIyOTMgMzAyMjkzIDAgMCAxLTEyNC45MS0uMjNjLS43MSAwLTEuNDIgMC0yLjE1LS4wMS0zLjYzIDAtNy4yNS0uMDEtMTAuODctLjAybC03Ni4wOC0uMTVjLTI0LjU3LS4wNS00OS4xNS0uMDktNzMuNzItLjE0LS43NiAwLTEuNTItLjAxLTIuMzEtLjAxLTcuNjctLjAxLTE1LjM0LS4wMy0yMy0uMDRsLTQ2LjgzLS4wOWMtLjcxLS4wMS0xLjQzLS4wMS0yLjE3LS4wMUMyODYgMTI3MiAyODYgMTI3MiAyODEgMTI2OWMtNC40OC03Ljc5LTQuMTUtMTUuODYtNC4xLTI0LjU5di0zLjE1YzAtMy40Ny4wMi02Ljk1LjAzLTEwLjQyIDAtMi41LjAxLTUgLjAxLTcuNDkuMDEtNS4zNS4wMi0xMC43LjA0LTE2LjA1LjAyLTcuNTIuMDMtMTUuMDQuMDUtMjIuNTcuMDUtMzQuOTUuMTUtNjkuOTEuMjYtMTA0Ljg2bC4wMy0xMC4yMXYtMi41NmMuMDQtMTMuODMuMDgtMjcuNjYuMTEtNDEuNDkuMDMtMTQuMzEuMDctMjguNjMuMTEtNDIuOTUuMDMtOC43Ny4wNS0xNy41NS4wNy0yNi4zMi4wMS01Ljk4LjAzLTExLjk2LjA1LTE3Ljk1LjAxLTMuNDQuMDItNi44OC4wMi0xMC4zMi4wMS0zLjc0LjAyLTcuNDcuMDQtMTEuMnYtMy4yN2MuMDYtOC43NC41NS0xNi42MyA2LjI4LTIzLjYgNS4zMS01LjE5IDExLjUtOS4wOCAxNy42OC0xMy4xNCA1LjU2LTMuNjYgMTEuMDUtNy40NSAxNi41My0xMS4yMiA0LjU5LTMuMTQgOS4xOS02LjI1IDEzLjgyLTkuMzIgMi4yMi0xLjQ5IDQuNDItMy4wMiA2LjU5LTQuNTcgNC4xLTIuODkgOC4yNi01LjY3IDEyLjQ0LTguNDQgNi4zNi00LjIgMTIuNTktOC41NiAxOC44LTEyLjk4IDQuOTgtMy41MyAxMC4wMi02Ljk3IDE1LjE0LTEwLjMyIDIuNDEtMS42MSA0Ljc3LTMuMjYgNy4xNC00Ljk0IDkuMTMtNi40IDE4LjQ4LTEyLjUgMjcuNzctMTguNjcgMTEuNzUtNy44MSAyMy40My0xNS43IDM0Ljk3LTIzLjg0IDQuNzUtMy4zMyA5LjU3LTYuNTUgMTQuNDItOS43NSAzLjU1LTIuMzUgNy4wNi00Ljc1IDEwLjU0LTcuMiA1LTMuNTIgMTAuMDctNi45MiAxNS4xNi0xMC4zLjkxLS42IDEuODItMS4yMSAyLjc1LTEuODMgMy41NS0yLjM2IDcuMTEtNC43MiAxMC42Ni03LjA4IDE1LjI2LTEwLjEzIDMwLjQ4LTIwLjM0IDQ1LjMyLTMxLjA4IDMuMjItMi4zMiA2LjUzLTQuNTEgOS44NC02LjcgNC4zMy0yLjg4IDguNjMtNS44MiAxMi45My04Ljc0Ljk2LS42NiAxLjkyLTEuMzEgMi45LTEuOTggNi42Ni00LjU1IDEzLjI2LTkuMTcgMTkuODMtMTMuODMgNC43Ny0zLjM5IDkuNi02LjY2IDE0LjQ4LTkuODggNC4yNy0yLjg0IDguNS01LjczIDEyLjczLTguNjMuODItLjU2IDEuNjUtMS4xMyAyLjUtMS43MSAzLjUzLTIuNDIgNy4wNi00Ljg0IDEwLjU3LTcuMyA2LjU5LTQuNjEgMTMuMjgtOS4wNCAyMC4wNC0xMy4zOSA2LjYzLTQuMjYgMTMuMTktOC42MiAxOS43NC0xMy4wMSAyLjYzLTEuNzYgNS4yNi0zLjUyIDcuOS01LjI3Ljk3LS42NSAxLjkzLTEuMyAyLjkzLTEuOTZsNS43My0zLjgxYzUuNjktMy43NyAxMS4zNC03LjYxIDE2Ljk2LTExLjQ5IDguNy01Ljk5IDE3LjQ4LTExLjg2IDI2LjMtMTcuNjcgNS4zMS0zLjUxIDEwLjU0LTcuMSAxNS43LTEwLjgzIDYuNy00LjgyIDEzLjU0LTkuNDEgMjAuNDItMTMuOTUgMi42OC0xLjc3IDUuMzUtMy41NyA4LjAyLTUuMzYgMy42NC0yLjQyIDcuMy00LjggMTEtNy4xMiA1LjE0LTMuMjUgMTAuMTQtNi42OCAxNS4xMy0xMC4xNCA1Ljc1LTMuOTcgMTEuNTUtNy44NyAxNy4zNy0xMS43NC45LS42IDEuOC0xLjIgMi43My0xLjgxIDMuNzEtMi40NyA3LjQyLTQuOTQgMTEuMTQtNy4zOSA1LjY0LTMuNzMgMTEuMTQtNy42IDE2LjYtMTEuNjEgNy42Mi01LjQ5IDE1LjU2LTEwLjU0IDIzLjUtMTUuNTVDODg2LjE1IDQ4MSA4ODYuMTUgNDgxIDg5MiA0ODEiLz48cGF0aCBmaWxsPSIjMjg3NEIzIiBkPSJNNTMgNDc5YzkuNjEuNzQgMTcuNDQgNy41OCAyNSAxMyAyLjAyIDEuNDIgNC4wNCAyLjg1IDYuMDUgNC4yNyA1LjUzIDMuODggMTEuMDQgNy43OSAxNi41MiAxMS43MyA1Ljg0IDQuMiAxMS43NiA4LjI0IDE3Ljc2IDEyLjIgMi45NiAxLjk5IDUuOCA0LjA5IDguNjMgNi4yNSAxMi4xNyA5LjI2IDI0Ljg2IDE3Ljc5IDM3LjU5IDI2LjI1IDQuNjYgMy4wOSA5LjI3IDYuMjMgMTMuODQgOS40NiA4LjkxIDYuMjggMTcuODkgMTIuNDQgMjcuMTIgMTguMjUgMy4yOSAyLjEgNi40NiA0LjMzIDkuNjUgNi41OSAzLjQ5IDIuNDYgNy4wMSA0Ljg5IDEwLjUzIDcuMzFsMi4wNyAxLjQzYzQuNjMgMy4xOCA5LjMgNi4yOSAxMy45OSA5LjM4IDUuNjIgMy43MSAxMSA3LjY1IDE2LjM2IDExLjczIDMuODUgMi44NiA3LjgzIDUuNSAxMS44NCA4LjEzIDQuMjMgMi44IDguNCA1LjcgMTIuNTcgOC42IDMuODEgMi42NiA3LjY1IDUuMjkgMTEuNDggNy45MiAyLjAyIDEuMzkgNC4wNSAyLjc4IDYuMDcgNC4xNyAxLjI0Ljg2IDIuNDkgMS43MSAzLjczIDIuNTcgNS41OCAzLjgzIDExLjEzIDcuNjggMTYuNTggMTEuNyA0Ljk1IDMuNjMgMTAuMDMgNy4wNCAxNS4xNSAxMC40MyA0LjIzIDIuOCA4LjQxIDUuNjYgMTIuNTYgOC41OSAxMS4xOSA3Ljg0IDIyLjUyIDE1LjQ5IDMzLjkxIDIzLjA0IDIuODYgMS45MSA1LjcyIDMuODIgOC41OSA1LjczIDIuNjIgMS43NSA1LjI1IDMuNDkgNy44OSA1LjIzLjc4LjUyIDEuNTcgMS4wNSAyLjM4IDEuNTggMS41NSAxLjAzIDMuMSAyLjA1IDQuNjUgMy4wNyA2LjYxIDQuMzkgMTMuMDYgOC45NyAxOC45OSAxNC4yNy42Ny41OSAxLjM0IDEuMTkgMi4wMyAxLjhDNDI4IDczNSA0MjggNzM1IDQyOSA3NDFjLTMuNzIgNC44NC03LjcgOC4zMS0xMi42MiAxMS44OC0uNzEuNTItMS40MiAxLjA0LTIuMTUgMS41OC0yLjA3IDEuNTItNC4xNSAzLjAzLTYuMjMgNC41NC0xLjAyLjc1LTIuMDUgMS41LTMuMTEgMi4yN3EtMy45MyAyLjg4LTcuODkgNS43M2MtMS45IDEuMzctMy43OSAyLjc1LTUuNjkgNC4xMmwtMi43NiAyYy0xLjU3IDEuMTYtMy4xNCAyLjM1LTQuNjcgMy41OC01Ljk1IDQuNzUtMTIgOC4xNy0xOS43NiA4LjQyLTkuNjQtMS45NS0xOC4yNC04LjMyLTI2LjE5LTEzLjgtNC4xNC0yLjgzLTguMzItNS42LTEyLjQ5LTguMzgtLjkyLS42Mi0xLjg1LTEuMjMtMi44LTEuODctNS4yOC0zLjUyLTEwLjYtNi45OS0xNS45OC0xMC4zNy01LjM0LTMuNDEtMTAuNTktNi45Ni0xNS44NS0xMC40OS0yLjY2LTEuNzgtNS4zMy0zLjU2LTgtNS4zMy04NC42OC01Ni40Ni04NC42OC01Ni40Ni04Ni41OS01Ny43NC0xLjI3LS44NC0yLjU0LTEuNjgtMy44LTIuNTMtMi44NS0xLjktNS43LTMuNzktOC41NC01LjctMTIuODQtOC42LTI1Ljg5LTE2LjgxLTM5LjExLTI0LjgyLTEuNjEtLjk5LTMuMTktMi4wNC00Ljc3LTMuMDloLThjLS43OCAyLjc3LTEuMTIgNS4yMS0xLjExIDguMDggMCAuODEuMDEgMS42Mi4wMSAyLjQ2IDAgLjg4LjAxIDEuNzcuMDIgMi42OCAwIC45NSAwIDEuOS4wMSAyLjg4LjAxIDMuMjEuMDMgNi40MS4wNSA5LjYybC4wMyA2Ljk1Yy4wMiA1LjcyLjA1IDExLjQ0LjA4IDE3LjE2LjA0IDYuODguMDcgMTMuNzYuMDkgMjAuNjMuMDIgMy42MS4wMyA3LjIxLjA1IDEwLjgyIDAgLjM2IDAgLjM2LjAxIDIuMmwuMDkgMjAuNTRjLjE1IDMzLjE1LjI4IDY2LjMxLjQgOTkuNDYgMCAxLjcuMDEgMy40MS4wMSA1LjExLjI5IDgwLjI5LjQxIDE2MC41OC40NCAyNDAuODcgMCAxMy40NC4wMSAyNi44Ny4wMyA0MC4zLjAxIDE1LjMzLjAyIDMwLjY2LjAyIDQ1Ljk5IDAgNy44NSAwIDE1LjcxLjAxIDIzLjU2LjAxIDYuNTQuMDEgMTMuMDcuMDEgMTkuNi0uMDEgMy4zLS4wMSA2LjU5IDAgOS44OC4wMSAzLjU2IDAgNy4xMSAwIDEwLjY3IDAgMS4wMi4wMSAyLjAzLjAxIDMuMDgtLjA0IDkuMTQtLjMzIDE4LjE0LTYuMjYgMjUuNDYtNi40MyAzLjQ5LTEyLjIyIDMuNDItMTkuNDMgMy4zNmgtMy42MmMtMi41MSAwLTUuMDItLjAxLTcuNTQtLjAyLTMuODMtLjAzLTcuNjYtLjAyLTExLjUtLjAyLTIuNDUgMC00LjktLjAxLTcuMzQtLjAyaC0zLjQ2Yy05LjQyLS4wOC0xNS4xOC0uMzctMjIuMTEtNy4zLTIuMTYtNy4wMS0yLjI4LTEzLjUzLTIuMjUtMjAuODMgMC0xLjI5IDAtMi41OC0uMDEtMy45MSAwLTMuNTggMC03LjE2LjAxLTEwLjc1LjAxLTMuODkgMC03Ljc5IDAtMTEuNjhxLS4wMTUtMTAuMjQ1IDAtMjAuNDljLjAxLTEwLjE2LjAxLTIwLjMxIDAtMzAuNDcgMC0xNy4wOCAwLTM0LjE3LjAxLTUxLjI1LjAxLTE2LjkzLjAxLTMzLjg2LjAxLTUwLjc4di0xNi4wMWMwLTQwLjEuMDEtODAuMTkuMDMtMTIwLjI5LjAxLTM1LjYyLjAyLTcxLjI0LjAxLTEwNi44NnYtMzAuNzZjMC0yOS43Ni4wMS01OS41My4wMS04OS4yOSAwLTEuMDYuMDEtMi4xMi4wMS0zLjIxdi01Ny4yYzAtMTkuMDkuMDEtMzguMTguMDItNTcuMjh2LTMwLjI4YzAtNi43NS4wMS0xMy40OS4wMS0yMC4yNCAwLTMuODQuMDEtNy42OCAwLTExLjUyIDAtNC4xNS4wMS04LjI5LjAxLTEyLjQ0di0zLjU5Yy4wNS0yMS40My4wNS0yMS40MyA0LjEzLTI2Ljg3Ii8+PHBhdGggZmlsbD0iIzI4NzRiMyIgZD0iTTYxNSAxNDRjMTcuMzIgMCAzNy45NyAyMS40MSA1MCAzM2wxLjk0IDEuNzljNS43NiA1LjQzIDEwLjM2IDExLjg3IDE1LjA2IDE4LjIxLjYzLjg0IDEuMjYgMS42NyAxLjkxIDIuNTQgMTcuNDIgMjMuODEgMjUuNTQgNTMuODUgMjUuNCA4My4xNSAwIC42MSAwIC42MS0uMDEgMy43MS0uMTMgOS44NC0xLjE2IDE5LjAyLTMuMyAyOC42LS4zNCAxLjY3LS42OSAzLjM1LTEuMDMgNS4wMi04LjQ2IDM5LjYxLTMwLjE2IDczLjE3LTUyLjg4IDEwNS45OS00LjggNi45Ni05LjM2IDE0LjA2LTEzLjkyIDIxLjE4LTEuMDggMS42Ny0yLjIgMy4zMy0zLjMyIDQuOTgtMS43MSAyLjYyLTMuMTIgNS4yLTQuNDcgOC4wMi0yLjI0IDQuNTYtNC41NiA5LjA1LTYuOTYgMTMuNTItMTEuMzQgMjEuMi0xOS41MiA0Mi44Mi0yNS43OSA2Ni0uNTIgMS44Ny0xLjA2IDMuNzQtMS42IDUuNi00LjE4IDE1LjQ4LTQuMjQgMzIuNDMtMy45NyA0OC4zOC0uMjEgMTEuNDYtLjIxIDExLjQ2LTMuMDYgMTQuMzEtMTQuNiAwLTI3LjMyLTEyLjg3LTM4LTIyLS45My0uNzctMS44NS0xLjU0LTIuODEtMi4zNC0xMS41Mi05LjktMjAuNC0yMS43MS0yOC4xOS0zNC42Ni0uNjMtMS0xLjI1LTEuOTktMS45LTMuMDItNC4xLTYuNjktNy4wOC0xMy41MS05Ljg0LTIwLjgzQzUwNyA1MjIgNTA3IDUyMiA1MDUgNTE5Yy0xNC4wNC00Mi4yLTkuNDktODcuMTEgOS43Ny0xMjYuNzQgMi40MS00LjgxIDQuOTYtOS41MSA3Ljg0LTE0LjA2IDEuMTQtMS44IDIuMjEtMy42NSAzLjI2LTUuNTEgMi4xNC0zLjc3IDQuNTEtNy4zNSA2Ljk0LTEwLjk0IDMuNTUtNS4yOCA3LjA1LTEwLjU5IDEwLjQ0LTE1Ljk4IDEuNjUtMi42MSAzLjMxLTUuMjEgNC45OC03LjgxIDMuOS02LjEzIDcuNjYtMTIuMzUgMTEuMzktMTguNTguNjUtMS4wNyAxLjI5LTIuMTQgMS45NS0zLjI0IDMuMTktNS4zMiA2LjMtMTAuNjYgOS4yOC0xNi4xIDEuMTEtMS45NyAyLjI4LTMuODkgMy40OC01LjgxQzU4Ny44NiAyNzIuMzkgNTk4LjQgMjQ3LjUxIDYwNiAyMjNsMS4zOC00LjJjNy42Ni0yMy45NSA5LjI3LTQ3LjgyIDYuNjItNzIuOHoiLz48cGF0aCBmaWxsPSIjMTQ5MjQ5IiBkPSJNNDgzIDMyYzEzLjY1LTEuNDUgMjcuNzQgMTMuMiAzOCAyMXYyYy41NC4yMiAxLjA5LjQ0IDEuNjQuNjYgMy4xNiAxLjc5IDUuNTMgNC4yMSA4LjA1IDYuNzguMjYuMjcuMjYuMjcgMS42MSAxLjYzIDQuOTEgNS4wNSA5LjQ0IDEwLjMxIDEzLjcgMTUuOTMuNDYuNi45MiAxLjIxIDEuMzkgMS44MyAxOS40MiAyNS44MyAyOS45IDUzLjU1IDMwLjU2IDg1Ljk3LjA1IDIuMDUuMTMgNC4wOS4yMSA2LjE0LjczIDI5LjgyLTcuMzEgNTguODMtMjEuMTYgODUuMDYtLjYgMS4yMi0xLjIgMi40NS0xLjggMy42OC0zLjQ4IDcuMTctNy4xNiAxNC4xOS0xMS4yIDIxLjA3LS4zOC42NS0uNzYgMS4zLTEuMTUgMS45Ni0zLjcyIDYuMjUtNy43OSAxMi4yNi0xMS44NSAxOC4yOS0xNi44OCAyNS4xNi0xNi44OCAyNS4xNi0yNCAzNy0xLjM3IDIuMjEtMi43NSA0LjQyLTQuMTIgNi42MkM0ODUuMzkgMzc2LjEgNDcxLjU5IDQwNy4xNyA0NjUgNDQwcS0uMjQgMS4xNy0uNDggMi4zN2MtMy41NyAxOC4yOC0zLjI1IDM3LjA3LTMuNTIgNTUuNjNsLTMgM2MtNi40LTEuOC0xMS40OS00LjI0LTE2Ljg4LTguMTItLjY5LS40OS0xLjM4LS45OC0yLjA5LTEuNDktMjMuMTgtMTYuNTUtNDAuNzctMzYuNTgtNTMuMDMtNjIuMzktLjQ4LS45OC0uOTYtMS45Ny0xLjQ2LTIuOTgtNi45OS0xNC41OC0xMi4xLTI5LjA0LTE0LjU0LTQ1LjAyLS4wOC0uMzYtLjA4LS4zNi0uNTEtMi4xOS0uNjQtMy42Ny0uNzEtNy4zMS0uNzYtMTEuMDItLjAyLS44LS4wMy0xLjU5LS4wNC0yLjQyLS4yMi0xNy43LjA1LTM0LjI5IDUuMzEtNTEuMzcuMzYtMS4yMi43MS0yLjQ0IDEuMDgtMy43Ljg5LTIuODEgMS44Ni01LjU1IDIuOTItOC4zLjE0LS4zOS4xNC0uMzkuODYtMi4zNyA2LjA1LTE2LjEgMTQuOTktMzEuMzMgMjQuMy00NS43MyAyLjE0LTMuMzcgNC4xOC02Ljc4IDYuMjItMTAuMjEgMi44OC00Ljg2IDUuODUtOS42NCA4LjkzLTE0LjM4IDMuODEtNS44NiA3LjQ2LTExLjgyIDExLjA3LTE3LjgxLjI1LS40Mi4yNS0uNDIgMS41NS0yLjU3IDIuNTMtNC4yNCA0LjkyLTguNDggNy4wNy0xMi45MyAyLjk5LTUuNjUgNi4xMS0xMS4yIDkuMzgtMTYuNjkgMy44Ni02LjU4IDcuMjctMTMuMzUgMTAuNi0yMC4yMiAxLjAxLTIuMDcgMi4wMy00LjEzIDMuMDYtNi4xOSA1LjI0LTEwLjY3IDkuMjUtMjEuNjEgMTIuOTYtMzIuOS40Ny0xLjM5Ljk0LTIuNzcgMS40MS00LjE2IDEuMDgtMy4yNiAyLjA4LTYuNTUgMy4wMi05Ljg2LjM4LTEuMy43Ni0yLjYxIDEuMTctMy45IDYuNDctMjEuMjIgNC40OC00Ni4yMSAyLjQtNjguMDh6Ii8+PC9zdmc+Cg==" alt="شعار الحديثة للغاز الطبيعي"></div>
+      <div class="brand-name">الحديثة للغاز الطبيعي</div>
+      <div class="brand-sub">متابعة الزيارات</div>
+    </div>
+
+    <div class="nav-group" style="padding:0 10px 8px;">
+      <label class="top-label" style="font-size:11px; color:rgba(255,255,255,.65); margin-bottom:5px; display:block;">عرض الصفحة كـ</label>
+      <select class="dd" id="vs-role-switch" onchange="vsSetRole(this.value)" style="background:rgba(255,255,255,.08); color:#fff; border-color:rgba(255,255,255,.25);">
+        <option value="supervisor">مشرف</option>
+        <option value="manager">مدير</option>
+      </select>
+    </div>
+
+    <div class="nav-group">
+      <button class="nav-head" data-group="home" onclick="showPage('home')">
+        <span>الرئيسية</span>
+      </button>
+    </div>
+
+    <div class="nav-group manager-only" style="display:none;">
+      <button class="nav-head" data-group="vs-create" onclick="showPage('vs-create')">
+        <span>إنشاء زيارة / طلب تقرير</span>
+      </button>
+    </div>
+
+    <div class="nav-group">
+      <button class="nav-head" data-group="vs-notes" onclick="showPage('vs-notes')">
+        <span>الملاحظات (المشرف)</span>
+      </button>
+    </div>
+
+    <div class="nav-group manager-only" style="display:none;">
+      <button class="nav-head" data-group="vs-log" onclick="showPage('vs-log')">
+        <span>سجل الزيارات</span>
+      </button>
+    </div>
+
+    <div class="nav-group manager-only" style="display:none;">
+      <button class="nav-head" data-group="vs-replies" onclick="showPage('vs-replies')">
+        <span>ردود المناطق</span>
+      </button>
+    </div>
+
+    <div class="nav-group manager-only" style="display:none;">
+      <button class="nav-head" data-group="vs-urgent" onclick="showPage('vs-urgent')">
+        <span>الاستعجالات</span>
+      </button>
+    </div>
+
+    <div class="nav-group">
+      <button class="nav-head" data-group="vs-followup" onclick="showPage('vs-followup')">
+        <span>المتابعة والملاحظات المفتوحة</span>
+      </button>
+    </div>
+
+    <div class="nav-group manager-only" style="display:none;">
+      <button class="nav-head" data-group="vs-reports" onclick="showPage('vs-reports')">
+        <span>التقارير والأرشيف</span>
+      </button>
+    </div>
+
+    <div class="nav-group manager-only" style="display:none;">
+      <button class="nav-head" data-group="vs-performance" onclick="showPage('vs-performance')">
+        <span>أداء المشرفين</span>
+      </button>
+    </div>
+
+    <div class="nav-group manager-only" style="display:none;">
+      <button class="nav-head" data-group="vs-admin" onclick="showPage('vs-admin')">
+        <span>الإدارة</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main" id="mainArea">
+
+    <!-- ============ الرئيسية ============ -->
+    <div data-pageview="home">
+      <div class="page-head">
+        <div><h1>مرحبًا بك</h1></div>
+      </div>
+      <div class="panel">
+        <p style="color:var(--ink-soft); margin:0 0 16px 0;">اختر من القائمة الجانبية: الإدارة تُنشئ الزيارة وتحدد نوعها، والمشرف يفتح منطقته المتاحة ويسجل الملاحظات.</p>
+        <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:14px;">
+          <div style="border:1px solid var(--line); border-radius:8px; padding:16px;">
+            <div style="font-weight:700; color:var(--navy); margin-bottom:4px;">إنشاء زيارة / طلب تقرير</div>
+            <div style="font-size:12.5px; color:var(--ink-soft);">للإدارة: اختيار المنطقة والمشرف والفترة ونوع الزيارة</div>
+          </div>
+          <div style="border:1px solid var(--line); border-radius:8px; padding:16px;">
+            <div style="font-weight:700; color:var(--navy); margin-bottom:4px;">الملاحظات</div>
+            <div style="font-size:12.5px; color:var(--ink-soft);">للمشرف: عرض البنود وتسجيل الملاحظات على كل بند</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+<!-- ============ VS: إنشاء زيارة / طلب تقرير (الإدارة) ============ -->
+    <div data-pageview="vs-create" data-manager-only="true" style="display:none;">
+      <div class="page-head"><h1>إنشاء زيارة / طلب تقرير</h1></div>
+
+      <div class="panel">
+        <div class="sec-title">بيانات الطلب</div>
+        <div class="form-grid">
+          <div class="f-item">
+            <label>المحافظة <span class="br-req">*</span></label>
+            <select class="dd" id="vs-gov" onchange="vsOnGovChange()">
+              <option value="">اختر...</option>
+            </select>
+          </div>
+          <div class="f-item">
+            <label>المنطقة <span class="br-req">*</span></label>
+            <select class="dd" id="vs-area" onchange="vsOnAreaChange()">
+              <option value="">اختر المحافظة أولاً...</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="f-item wide">
+            <label>المشرفون القائمون بالزيارة <span class="br-req">*</span></label>
+            <div class="vs-type-toggle" id="vs-supervisor-list"></div>
+          </div>
+        </div>
+
+        <div class="sec-title">فترة سحب البنود من الخطة السنوية</div>
+        <div class="form-grid">
+          <div class="f-item">
+            <label>الطريقة</label>
+            <select class="dd" id="vs-period-mode" onchange="vsTogglePeriod()">
+              <option value="last">من آخر زيارة للمنطقة حتى تاريخ محدد</option>
+              <option value="range">من شهر إلى شهر</option>
+            </select>
+          </div>
+          <div class="f-item" id="vs-period-last">
+            <label>حتى تاريخ</label>
+            <input type="date" id="vs-until">
+            <div class="vs-area-pick"><span class="hint" id="vs-last-visit-hint">آخر زيارة مسجلة لهذه المنطقة: —</span></div>
+          </div>
+          <div class="f-item" id="vs-period-from" style="display:none;">
+            <label>من شهر</label>
+            <input type="month" id="vs-from-month">
+          </div>
+          <div class="f-item" id="vs-period-to" style="display:none;">
+            <label>إلى شهر</label>
+            <input type="month" id="vs-to-month">
+          </div>
+        </div>
+
+        <div class="sec-title">تاريخ بداية الزيارة <span class="hint">(يُكتب في خطاب الزيارة المرسل للمنطقة)</span></div>
+        <div class="form-grid">
+          <div class="f-item">
+            <label>تاريخ بداية الزيارة <span class="br-req">*</span></label>
+            <input type="date" id="vs-visit-start">
+          </div>
+        </div>
+
+        <div class="sec-title">نوع الزيارة المطلوب</div>
+        <div class="vs-type-toggle" id="vs-type-toggle">
+          <label class="checked"><input type="checkbox" checked value="تفتيش"> تفتيش (منظمات / محابس / محطات / تجاري / صناعي)</label>
+          <label><input type="checkbox" value="صيانة وقائية"> صيانة وقائية (عملاء سكني بالقطاع)</label>
+        </div>
+
+        <div class="form-actions" style="margin-top:20px;">
+          <button type="button" class="btn btn-primary" onclick="vsCreateVisit()">استخراج البنود وإنشاء الزيارة</button>
+          <button type="button" class="btn btn-ghost" onclick="vsResetCreateForm()">إلغاء</button>
+        </div>
+
+        <div class="vs-notice-box" id="vs-notice-box" style="display:none;">
+          <div id="vs-notice-body"></div>
+          <div class="form-actions no-print" style="margin-top:14px;">
+            <button type="button" class="btn btn-ghost" onclick="vsPrintTemplate('notice', vsLastCreatedVisitId)">طباعة الخطاب</button>
+            <button type="button" class="btn btn-ghost" onclick="vsHideNotice()">إغلاق</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="sec-title-row">
+          <div class="sec-title">الزيارات المُنشأة أخيرًا</div>
+        </div>
+        <div class="tbl-wrap"><table class="data-tbl">
+          <thead><tr><th>المنطقة</th><th>الفترة</th><th>نوع الزيارة</th><th>المشرفون</th><th>الحالة</th><th></th></tr></thead>
+          <tbody id="vs-visits-list"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ============ VS: الملاحظات (المشرف) ============ -->
+    <div data-pageview="vs-notes" style="display:none;">
+      <div class="page-head"><h1>الملاحظات</h1></div>
+
+      <div class="panel no-print">
+        <div class="vs-area-pick">
+          <label class="top-label" style="margin:0;">الزيارة المتاحة لي:</label>
+          <select class="dd title-select" id="vs-my-visit" style="max-width:320px;" onchange="vsLoadVisitIntoNotes(this.value)"></select>
+          <span class="title-meta" id="vs-my-visit-type"></span>
+        </div>
+      </div>
+
+      <div class="panel no-print">
+        <div class="sec-title">تنفيذ الزيارة الفعلي</div>
+        <div class="form-grid">
+          <div class="f-item">
+            <label>تاريخ بداية التنفيذ</label>
+            <input type="date" id="vs-exec-start">
+          </div>
+          <div class="f-item">
+            <label>تاريخ نهاية التنفيذ</label>
+            <input type="date" id="vs-exec-end">
+          </div>
+          <div class="f-item">
+            <label>عدد المنشآت التي تم التفتيش عليها</label>
+            <input type="text" id="vs-exec-count" placeholder="مثال: 21">
+          </div>
+        </div>
+        <div class="form-actions" style="margin-top:4px;">
+          <button type="button" class="btn btn-ghost" onclick="vsSaveExecDetails()">حفظ بيانات التنفيذ</button>
+        </div>
+      </div>
+
+      <div class="vs-summary-row" id="vs-summary-row">
+        <div class="vs-stat"><div class="n" id="vs-stat-total">0</div><div class="l">بنود هذه الزيارة</div></div>
+        <div class="vs-stat"><div class="n" id="vs-stat-noted">0</div><div class="l">بنود بها ملاحظات</div></div>
+        <div class="vs-stat"><div class="n" id="vs-stat-fixed">0</div><div class="l">تم التلافي أثناء المرور</div></div>
+      </div>
+
+      <div class="panel no-print" id="vs-verify-banner" style="display:none; border-color: var(--amber);">
+        <div class="sec-title" style="color:#8A5A10;">زيارة تحقق من التلافي — الجولة رقم <span id="vs-verify-round"></span></div>
+        <p style="color:var(--ink-soft); font-size:13px; margin:0;">راجع الملاحظات المحوّلة إليك من المدير وحدد لكل منها: تم التلافي، أو لم يتم التلافي. أي ملاحظة لا تراجعها تبقى بحالة "لم تتم المراجعة".</p>
+      </div>
+
+      <div class="panel">
+        <div class="vs-kind-tabs" id="vs-kind-tabs"></div>
+        <div class="tbl-wrap"><table class="vs-tbl">
+          <thead id="vs-items-thead">
+            <tr>
+              <th>الكود</th>
+              <th>النوع</th>
+              <th>نوع الصيانة</th>
+              <th>الملاحظات</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="vs-items-body"></tbody>
+        </table></div>
+
+        <div class="no-print" style="margin-top:16px; border-top:1px solid var(--line); padding-top:16px;">
+          <button type="button" class="btn btn-ghost" onclick="vsToggleAddItem()" id="vs-add-item-toggle">+ إضافة بند جديد غير موجود في الخطة</button>
+          <div id="vs-add-item-form" style="display:none; margin-top:14px;">
+            <div class="form-grid">
+              <div class="f-item">
+                <label>نوع البند</label>
+                <select class="dd" id="vs-new-item-kind" onchange="vsNewItemKindChanged()">
+                  <option value="منظم">منظم</option>
+                  <option value="محبس">محبس</option>
+                  <option value="محطة">محطة</option>
+                  <option value="تجاري">تجاري</option>
+                  <option value="صناعي">صناعي</option>
+                  <option value="سكني">عميل صيانة وقائية (سكني)</option>
+                </select>
+              </div>
+              <div class="f-item" id="vs-new-item-code-wrap">
+                <label>الكود / CRN <span class="br-req">*</span></label>
+                <input type="text" id="vs-new-item-code" placeholder="يكتبه المشرف حرًا">
+              </div>
+              <div class="f-item" id="vs-new-item-name-wrap">
+                <label>اسم المكان / المنشأة <span class="br-req">*</span></label>
+                <input type="text" id="vs-new-item-name" placeholder="مثال: محل بقالة أحمد علي">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-primary" onclick="vsAddNewItem()">إضافة البند</button>
+              <button type="button" class="btn btn-ghost" onclick="vsToggleAddItem()">إلغاء</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions no-print">
+        <button type="button" class="btn btn-primary" id="vs-finish-btn" onclick="vsFinishVisit()">إنهاء تسجيل الملاحظات وتسليم التقرير للمدير</button>
+      </div>
+    </div>
+
+    <!-- ============ VS: ردود المناطق (الإدارة) ============ -->
+    <div data-pageview="vs-replies" data-manager-only="true" style="display:none;">
+      <div class="page-head"><h1>ردود المناطق</h1></div>
+
+      <div class="panel">
+        <div class="sec-title">تسجيل رد منطقة على تقرير زيارة</div>
+        <div class="form-grid">
+          <div class="f-item wide">
+            <label>الزيارة / التقرير</label>
+            <select class="dd" id="vr-visit" onchange="vrLoadVisit(this.value)"></select>
+          </div>
+          <div class="f-item">
+            <label>تاريخ وصول الرد</label>
+            <input type="date" id="vr-date">
+          </div>
+          <div class="f-item">
+            <label>مرفقات الرد (صورة / مستند)</label>
+            <input type="file" id="vr-attach" onchange="vrAttachName(this)">
+            <div class="hint" id="vr-attach-name" style="margin-top:4px;"></div>
+          </div>
+        </div>
+
+        <div class="sec-title">الملاحظات المطلوب الرد عليها</div>
+        <div id="vr-notes-list"></div>
+
+        <div class="form-actions" style="margin-top:16px;">
+          <button type="button" class="btn btn-primary" onclick="vrSaveReply()">حفظ الرد</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="sec-title">الردود المسجلة</div>
+        <div class="tbl-wrap"><table class="data-tbl">
+          <thead><tr><th>المنطقة</th><th>الزيارة</th><th>تاريخ الرد</th><th>عدد الملاحظات المردود عليها</th><th>المرفق</th></tr></thead>
+          <tbody id="vr-replies-list"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ============ VS: الاستعجالات (الإدارة) ============ -->
+    <div data-pageview="vs-urgent" data-manager-only="true" style="display:none;">
+      <div class="page-head"><h1>الاستعجالات</h1></div>
+
+      <div class="panel">
+        <p style="color:var(--ink-soft); font-size:13px; margin:0 0 14px;">
+          يُحسب موعد الاستعجال بمرور شهر على تاريخ إرسال تقرير الزيارة للمنطقة دون وصول رد. القائمة أدناه تنبيهية فقط؛ إصدار الاستعجال يتم يدويًا بعد مراجعتك.
+        </p>
+        <div class="tbl-wrap"><table class="data-tbl">
+          <thead><tr><th>المنطقة</th><th>الزيارة</th><th>تاريخ إرسال التقرير</th><th>الموعد المستحق للاستعجال</th><th>الحالة</th><th></th></tr></thead>
+          <tbody id="vu-due-list"></tbody>
+        </table></div>
+      </div>
+
+      <div class="panel">
+        <div class="sec-title">الاستعجالات الصادرة</div>
+        <div class="tbl-wrap"><table class="data-tbl">
+          <thead><tr><th>المنطقة</th><th>الزيارة</th><th>تاريخ الإصدار</th><th>عدد الملاحظات غير المردود عليها</th></tr></thead>
+          <tbody id="vu-issued-list"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ============ VS: المتابعة والملاحظات المفتوحة ============ -->
+    <div data-pageview="vs-followup" style="display:none;">
+      <div class="page-head"><h1>المتابعة والملاحظات المفتوحة</h1></div>
+
+      <div class="vs-summary-row" id="vf-summary"></div>
+
+      <div class="panel">
+        <div class="sec-title">كل الملاحظات عبر الزيارات</div>
+        <div class="tbl-wrap"><table class="vs-tbl">
+          <thead>
+            <tr>
+              <th>المنطقة</th>
+              <th>البند</th>
+              <th>الملاحظة</th>
+              <th>الزيارة الأصلية</th>
+              <th>الحالة</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="vf-notes-list"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ============ VS: التقارير والأرشيف ============ -->
+    <div data-pageview="vs-reports" data-manager-only="true" style="display:none;">
+      <div class="page-head"><h1>التقارير والأرشيف</h1></div>
+
+      <div class="panel">
+        <div class="sec-title">قائمة تقارير الزيارات</div>
+        <div class="tbl-wrap"><table class="data-tbl">
+          <thead><tr><th>المنطقة</th><th>الفترة</th><th>نوع الزيارة</th><th>المشرف</th><th>الحالة</th><th>طباعة</th></tr></thead>
+          <tbody id="vp-reports-list"></tbody>
+        </table></div>
+      </div>
+
+      <div class="panel">
+        <div class="sec-title">الأرشيف السنوي</div>
+        <div class="form-grid">
+          <div class="f-item">
+            <label>السنة</label>
+            <select class="dd" id="vp-archive-year">
+              <option value="2026">2026</option>
+            </select>
+          </div>
+          <div class="f-item">
+            <label>المنطقة</label>
+            <select class="dd" id="vp-archive-area">
+              <option value="">كل المناطق</option>
+              <option value="مشتول السوق">مشتول السوق</option>
+              <option value="ههيا">ههيا</option>
+              <option value="سوهاج">سوهاج</option>
+              <option value="قنا">قنا</option>
+            </select>
+          </div>
+        </div>
+        <p style="color:var(--ink-soft); font-size:12.5px; margin-top:10px;">تصدير Word / Excel / PDF سيُضاف لاحقًا بعد تحديد شكل النماذج الرسمية.</p>
+      </div>
+    </div>
+
+    <!-- ============ VS: الإدارة ============ -->
+    <div data-pageview="vs-admin" data-manager-only="true" style="display:none;">
+      <div class="page-head"><h1>الإدارة — المخططات والمستخدمين</h1></div>
+
+      <div class="panel">
+        <div class="sec-title">المناطق</div>
+        <div class="tbl-wrap"><table class="data-tbl">
+          <thead><tr><th>المنطقة</th><th>عدد الزيارات المسجلة</th></tr></thead>
+          <tbody id="va-areas-list"></tbody>
+        </table></div>
+      </div>
+
+      <div class="panel">
+        <div class="sec-title">تصفير بيانات المتصفح (تجريبي)</div>
+        <p style="color:var(--ink-soft); font-size:12.5px; margin:0 0 12px;">البيانات في هذا الماكيت تُحفظ محليًا على متصفحك فقط (localStorage) ولا تُرسل لأي خادم. استخدم الزر أدناه لإعادة الماكيت لحالته الافتراضية.</p>
+        <button type="button" class="btn btn-ghost" onclick="vsResetAllData()">إعادة ضبط كل البيانات التجريبية</button>
+      </div>
+    </div>
+
+    <!-- ============ VS: سجل الزيارات ============ -->
+    <div data-pageview="vs-log" data-manager-only="true" style="display:none;">
+      <div class="page-head"><h1>سجل الزيارات</h1></div>
+
+      <div class="panel">
+        <div class="vs-search-bar">
+          <div class="f-item">
+            <label>بحث بالمنطقة</label>
+            <select class="dd" id="vl-area-filter" onchange="vlRender()">
+              <option value="">كل المناطق</option>
+            </select>
+          </div>
+          <div class="f-item">
+            <label>نوع الزيارة</label>
+            <select class="dd" id="vl-type-filter" onchange="vlRender()">
+              <option value="">كل الأنواع</option>
+              <option value="تفتيش">تفتيش</option>
+              <option value="صيانة وقائية">صيانة وقائية</option>
+            </select>
+          </div>
+          <div class="f-item">
+            <label>من تاريخ</label>
+            <input type="date" id="vl-from" onchange="vlRender()">
+          </div>
+          <div class="f-item">
+            <label>إلى تاريخ</label>
+            <input type="date" id="vl-to" onchange="vlRender()">
+          </div>
+          <div class="f-item">
+            <button type="button" class="btn btn-ghost" onclick="vlClearFilters()">مسح الفلاتر</button>
+          </div>
+        </div>
+
+        <div class="tbl-wrap"><table class="data-tbl">
+          <thead><tr><th>المنطقة</th><th>الفترة المخططة</th><th>التنفيذ الفعلي</th><th>نوع الزيارة</th><th>المشرف</th><th>عدد المنشآت</th><th>الحالة</th></tr></thead>
+          <tbody id="vl-list"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ============ VS: أداء المشرفين (المدير فقط) ============ -->
+    <div data-pageview="vs-performance" style="display:none;">
+      <div class="page-head"><h1>أداء المشرفين</h1></div>
+
+      <div id="vper-locked" class="vs-locked" style="display:none;">
+        <div class="ic">🔒</div>
+        <h3>هذه الصفحة متاحة للمدير فقط</h3>
+        <p>غيّر "عرض الصفحة كـ" من أعلى القائمة الجانبية إلى "مدير" للوصول إليها.</p>
+      </div>
+
+      <div id="vper-content">
+        <div class="panel">
+          <div class="vs-search-bar">
+            <div class="f-item">
+              <label>المدة</label>
+              <select class="dd" id="vper-period" onchange="vperRenderMain()">
+                <option value="all">كل الفترات</option>
+                <option value="month">آخر شهر</option>
+                <option value="quarter">آخر 3 أشهر</option>
+                <option value="custom">فترة محددة</option>
+              </select>
+            </div>
+            <div class="f-item" id="vper-custom-from" style="display:none;">
+              <label>من تاريخ</label>
+              <input type="date" id="vper-from" onchange="vperRenderMain()">
+            </div>
+            <div class="f-item" id="vper-custom-to" style="display:none;">
+              <label>إلى تاريخ</label>
+              <input type="date" id="vper-to" onchange="vperRenderMain()">
+            </div>
+          </div>
+        </div>
+
+        <div class="vs-perf-row" id="vper-cards"></div>
+
+        <div class="vs-detail-panel" id="vper-detail" style="display:none;">
+          <div class="vs-detail-head">
+            <h3 id="vper-detail-name">تفاصيل المشرف</h3>
+            <button class="vs-close-detail" onclick="vperCloseDetail()">إغلاق التفاصيل ✕</button>
+          </div>
+          <div class="vs-summary-row" id="vper-detail-stats"></div>
+          <div class="tbl-wrap"><table class="data-tbl">
+            <thead><tr><th>المنطقة</th><th>الفترة</th><th>نوع الزيارة</th><th>عدد البنود</th><th>عدد الملاحظات</th><th>الحالة</th></tr></thead>
+            <tbody id="vper-detail-visits"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ VS: نافذة ملاحظات بند الشبكة (منظم/محبس/محطة/تجاري/صناعي) ============ -->
+    <div class="vs-modal-overlay" id="vsModalOverlay">
+      <div class="vs-modal">
+        <div class="vs-modal-head">
+          <div>
+            <h3 id="vsModalTitle">ملاحظات البند</h3>
+            <div class="sub" id="vsModalSub">منظم — صيانة كاملة</div>
+          </div>
+          <button class="vs-modal-close" onclick="vsCloseModal()">✕</button>
+        </div>
+        <div class="vs-modal-body">
+          <div class="vs-existing-notes" id="vsExistingNotes"></div>
+
+          <div id="vsNewNoteWrap">
+            <label class="top-label">ملاحظة جديدة</label>
+            <textarea id="vsNewNoteText" rows="3" placeholder="اكتب الملاحظة هنا..." style="width:100%; padding:9px 11px; border:1.5px solid var(--line); border-radius:7px; font-size:14px;"></textarea>
+            <div class="vs-attach-row">
+              <button type="button" class="vs-attach-btn" onclick="document.getElementById('vsAttachInput').click()">📎 إرفاق صورة / مستند</button>
+              <input type="file" id="vsAttachInput" style="display:none;" onchange="vsAttachName(this)">
+              <span class="vs-attach-name" id="vsAttachNameLabel"></span>
+            </div>
+            <label class="part-check" style="margin-top:12px;">
+              <input type="checkbox" id="vsFixedOnSpot"> تم التلافي أثناء المرور
+            </label>
+          </div>
+        </div>
+        <div class="vs-modal-foot">
+          <button class="btn btn-primary" id="vsAddNoteBtn" onclick="vsAddNote()">إضافة الملاحظة</button>
+          <button class="btn btn-ghost" onclick="vsCloseModal()">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ VS: نافذة ملاحظات الصيانة الوقائية (سكني) ============ -->
+    <div class="vs-modal-overlay" id="vsPmModalOverlay">
+      <div class="vs-modal" style="max-width:640px;">
+        <div class="vs-modal-head">
+          <div>
+            <h3 id="vsPmModalTitle">ملاحظات عميل الصيانة الوقائية</h3>
+            <div class="sub" id="vsPmModalSub">CRN</div>
+          </div>
+          <button class="vs-modal-close" onclick="vsPmCloseModal()">✕</button>
+        </div>
+        <div class="vs-modal-body">
+          <div class="vs-existing-notes" id="vsPmExistingNotes"></div>
+
+          <div id="vsPmNewNoteWrap">
+            <div class="sec-title" style="margin-top:0;">١. بيانات CRN</div>
+            <div class="form-grid">
+              <div class="f-item"><label>المحافظة</label><input type="text" id="vsPm-gov"></div>
+              <div class="f-item"><label>المنطقة</label><input type="text" id="vsPm-area"></div>
+              <div class="f-item"><label>القطاع</label><input type="text" id="vsPm-sector"></div>
+              <div class="f-item"><label>البلوك</label><input type="text" id="vsPm-block"></div>
+              <div class="f-item"><label>المبنى</label><input type="text" id="vsPm-building"></div>
+              <div class="f-item"><label>الشقة</label><input type="text" id="vsPm-apartment"></div>
+            </div>
+
+            <div class="sec-title">٢. المشتملات المتأثرة</div>
+            <div class="vs-type-toggle" id="vsPm-affected-list">
+              <label><input type="checkbox" value="تركيبات داخلية"> تركيبات داخلية</label>
+              <label><input type="checkbox" value="تركيبات خارجية"> تركيبات خارجية</label>
+              <label><input type="checkbox" value="بوتجاز"> بوتجاز</label>
+              <label><input type="checkbox" value="سخان"> سخان</label>
+              <label><input type="checkbox" value="مداخن"> مداخن</label>
+              <label><input type="checkbox" value="هوايات"> هوايات</label>
+              <label><input type="checkbox" value="محبس فرعي"> محبس فرعي</label>
+            </div>
+
+            <div class="sec-title">٣. وصف الملاحظة</div>
+            <textarea id="vsPm-desc" rows="3" placeholder="اكتب وصف الملاحظة هنا..." style="width:100%; padding:9px 11px; border:1.5px solid var(--line); border-radius:7px; font-size:14px;"></textarea>
+
+            <div class="sec-title">٤. الإجراء المتخذ</div>
+            <textarea id="vsPm-action" rows="2" placeholder="اكتب الإجراء المتخذ هنا..." style="width:100%; padding:9px 11px; border:1.5px solid var(--line); border-radius:7px; font-size:14px;"></textarea>
+
+            <div class="vs-attach-row">
+              <button type="button" class="vs-attach-btn" onclick="document.getElementById('vsPmAttachInput').click()">📎 إرفاق صورة / مستند</button>
+              <input type="file" id="vsPmAttachInput" style="display:none;" onchange="vsPmAttachName(this)">
+              <span class="vs-attach-name" id="vsPmAttachNameLabel"></span>
+            </div>
+            <label class="part-check" style="margin-top:12px;">
+              <input type="checkbox" id="vsPmFixedOnSpot"> تم التلافي أثناء المرور
+            </label>
+          </div>
+        </div>
+        <div class="vs-modal-foot">
+          <button class="btn btn-primary" id="vsPmAddNoteBtn" onclick="vsPmAddNote()">إضافة الملاحظة</button>
+          <button class="btn btn-ghost" onclick="vsPmCloseModal()">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ============ VS: نافذة عرض/طباعة النماذج الرسمية ============ -->
+<div class="vs-print-view-overlay" id="vsPrintOverlay">
+  <div class="vs-print-toolbar">
+    <button onclick="window.print()">طباعة</button>
+    <button onclick="vsClosePrintView()">إغلاق</button>
+  </div>
+  <div class="vs-print-page" id="vsPrintContent"></div>
+</div>
+
+<script>
+/* =====================================================================
+   VS DATA LAYER — كل بيانات هذا الماكيت تُحفظ في localStorage الخاص
+   بمتصفح المستخدم (per-browser). لا يوجد خادم أو قاعدة بيانات حقيقية.
+   ===================================================================== */
+const VS_KEY = 'vs_maintenance_data_v3';
+const VS_ROLE_KEY = 'vs_maintenance_role';
+
+/* محافظات ومناطقها + المشرفون المتاحون (بيانات تجريبية للماكيت) */
+const VS_GEO = {
+  'القاهرة': ['مشتول السوق', 'بدر', 'مدينتي'],
+  'الشرقية': ['ههيا', 'الإبراهيمية'],
+  'سوهاج': ['سوهاج'],
+  'قنا': ['قنا']
+};
+const VS_SUPERVISORS = ['هيثم أحمد', 'تسنيم محمد', 'أحمد عبد الحفيظ', 'محمود محمد علي', 'علي عطية بدر'];
+const VS_KINDS = ['منظم', 'محبس', 'محطة', 'تجاري', 'صناعي', 'سكني'];
+const VS_KIND_LABELS = { 'منظم':'منظمات', 'محبس':'محابس', 'محطة':'محطات', 'تجاري':'تجاري', 'صناعي':'صناعي', 'سكني':'صيانة وقائية (سكني)' };
+const VS_PM_AFFECTED = ['تركيبات داخلية','تركيبات خارجية','بوتجاز','سخان','مداخن','هوايات','محبس فرعي'];
+
+function vsSeedData(){
+  return {
+    visits: [
+      {
+        id: 'v1',
+        governorate: 'القاهرة',
+        area: 'مشتول السوق',
+        supervisors: ['تسنيم محمد', 'أحمد عبد الحفيظ'],
+        periodFrom: '2026-02-22',
+        periodTo: '2026-03-05',
+        visitStartDate: '2026-02-22',
+        types: ['تفتيش'],
+        status: 'notes_in_progress',
+        round: 1,
+        reportSentDate: null,
+        execStart: '2026-02-22', execEnd: '2026-03-05', facilityCount: 21,
+        planTotals: { 'منظم': 21, 'محبس': 228, 'تجاري': 94, 'صناعي': 4, 'محطة': 2, 'سكني': 1200 },
+        items: [
+          { id:'i1', code:'R01', name:'منظم رقم R01', kind:'منظم', maint:'كاملة', fromPlan:true,
+            notes:[
+              {id:'n1', text:'فشل المنظم في اختبار الأداء', action:'', meta:'22/2/2026 — تسنيم محمد', replyStatus:'open', roundRecorded:1, verification:[]},
+              {id:'n2', text:'محبس الأرضي يحتاج صيانة كاملة', action:'', meta:'22/2/2026 — تسنيم محمد', replyStatus:'open', roundRecorded:1, verification:[]}
+            ] },
+          { id:'i2', code:'R03', name:'منظم رقم R03', kind:'منظم', maint:'بسيطة', fromPlan:true, notes:[] },
+          { id:'i3', code:'H93', name:'محبس H93', kind:'محبس', maint:'بسيطة', fromPlan:true,
+            notes:[ {id:'n3', text:'محبس الدخول يحتاج نظافة', action:'', meta:'23/2/2026 — تسنيم محمد', replyStatus:'open', roundRecorded:1, verification:[]} ] },
+          { id:'i4', code:'R06', name:'منظم رقم R06', kind:'منظم', maint:'بسيطة', fromPlan:true, notes:[] },
+          { id:'i5', code:'R07', name:'منظم رقم R07', kind:'منظم', maint:'بسيطة', fromPlan:true, notes:[] },
+          { id:'i6', code:'H69', name:'محبس H69', kind:'محبس', maint:'بسيطة', fromPlan:true, notes:[] },
+          { id:'i7', code:'R15', name:'منظم رقم R15', kind:'منظم', maint:'كاملة', fromPlan:true, notes:[] }
+        ]
+      },
+      {
+        id: 'v2',
+        governorate: 'الشرقية',
+        area: 'ههيا',
+        supervisors: ['هيثم أحمد'],
+        periodFrom: '2026-06-01',
+        periodTo: '2026-06-04',
+        visitStartDate: '2026-06-01',
+        types: ['تفتيش','صيانة وقائية'],
+        status: 'closed_resolved',
+        round: 2,
+        reportSentDate: '2026-06-05',
+        execStart: '2026-06-01', execEnd: '2026-06-04', facilityCount: 18,
+        planTotals: { 'منظم': 18, 'محبس': 60, 'تجاري': 30, 'صناعي': 2, 'محطة': 1, 'سكني': 400 },
+        items: [
+          { id:'i8', code:'R12', name:'منظم رقم R12', kind:'منظم', maint:'كاملة', fromPlan:true, notes:[
+            {id:'n4', text:'تهريب حماية كاثودية من فلانشات أرجل المنظم', action:'', meta:'1/6/2026 — هيثم أحمد', replyStatus:'closed_forced', roundRecorded:1,
+              verification:[{round:2, result:'resolved', date:'2026-06-20'}]}
+          ] }
+        ]
+      },
+      {
+        id: 'v3',
+        governorate: 'سوهاج',
+        area: 'سوهاج',
+        supervisors: ['هيثم أحمد'],
+        periodFrom: '2026-08-01',
+        periodTo: '2026-08-10',
+        visitStartDate: '2026-08-01',
+        types: ['تفتيش'],
+        status: 'closed_resolved',
+        round: 2,
+        reportSentDate: '2026-08-11',
+        execStart: '2026-08-01', execEnd: '2026-08-09', facilityCount: 34,
+        planTotals: { 'منظم': 40, 'محبس': 90, 'تجاري': 50, 'صناعي': 3, 'محطة': 1, 'سكني': 600 },
+        items: [
+          { id:'i9', code:'R22', name:'منظم رقم R22', kind:'منظم', maint:'بسيطة', fromPlan:true, notes:[] },
+          { id:'i10', code:'H40', name:'محبس H40', kind:'محبس', maint:'بسيطة', fromPlan:true, notes:[
+            {id:'n5', text:'محبس يحتاج غطاء صندوق', action:'', meta:'3/8/2026 — هيثم أحمد', replyStatus:'resolved', roundRecorded:1,
+              verification:[{round:2, result:'resolved', date:'2026-08-25'}]}
+          ] }
+        ]
+      },
+      {
+        id: 'v4',
+        governorate: 'قنا',
+        area: 'قنا',
+        supervisors: ['تسنيم محمد'],
+        periodFrom: '2026-09-01',
+        periodTo: '2026-09-15',
+        visitStartDate: '2026-09-01',
+        types: ['تفتيش','صيانة وقائية'],
+        status: 'handed_to_supervisor',
+        round: 2,
+        reportSentDate: '2026-09-16',
+        execStart: '2026-09-02', execEnd: '2026-09-14', facilityCount: 27,
+        planTotals: { 'منظم': 30, 'محبس': 70, 'تجاري': 40, 'صناعي': 2, 'محطة': 1, 'سكني': 500 },
+        items: [
+          { id:'i11', code:'R30', name:'منظم رقم R30', kind:'منظم', maint:'كاملة', fromPlan:true, notes:[
+            {id:'n6', text:'منظم يحتاج استبدال فلتر', action:'', meta:'5/9/2026 — تسنيم محمد', replyStatus:'handed_to_supervisor', roundRecorded:1, verification:[]}
+          ] },
+          { id:'i12', code:'R31', name:'منظم رقم R31', kind:'منظم', maint:'بسيطة', fromPlan:true, notes:[] }
+        ]
+      }
+    ],
+    replies: [], // {visitId, date, attachment, respondedCodes:[], round}
+    urgencies: [] // {visitId, issuedDate, round}
+  };
+}
+
+function vsLoad(){
+  try{
+    const raw = localStorage.getItem(VS_KEY);
+    if(!raw) { const seed = vsSeedData(); vsSave(seed); return seed; }
+    return JSON.parse(raw);
+  }catch(e){
+    const seed = vsSeedData(); vsSave(seed); return seed;
+  }
+}
+function vsSave(data){
+  try{ localStorage.setItem(VS_KEY, JSON.stringify(data)); }catch(e){ /* storage unavailable: data stays in-memory for this session */ }
+}
+let VS = vsLoad();
+
+function vsResetAllData(){
+  if(!confirm('سيتم مسح كل البيانات المحفوظة على هذا المتصفح والعودة للبيانات الافتراضية. متابعة؟')) return;
+  VS = vsSeedData();
+  vsSave(VS);
+  vsRenderAll();
+}
+
+function vsFindVisit(id){ return VS.visits.find(v=>v.id===id); }
+function vsFmtDate(iso){
+  if(!iso) return '—';
+  const d = new Date(iso+'T00:00:00');
+  return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
+}
+function vsUid(prefix){ return prefix + Date.now() + Math.floor(Math.random()*1000); }
+
+function vsStatusBadge(status){
+  const map = {
+    notes_in_progress: '<span class="vs-badge waiting">المشرف يسجل الملاحظات</span>',
+    ready_to_print: '<span class="vs-badge waiting">جاهز للطباعة والإرسال</span>',
+    sent_awaiting_reply: '<span class="vs-badge waiting">بانتظار رد المنطقة</span>',
+    reply_logged: '<span class="vs-badge handed">تم تسجيل الرد — بانتظار التحويل للمشرف</span>',
+    handed_to_supervisor: '<span class="vs-badge handed">تم التحويل للمشرف — بانتظار زيارة التحقق</span>',
+    verification_in_progress: '<span class="vs-badge waiting">المشرف يسجل نتائج التحقق</span>',
+    verification_ready_to_print: '<span class="vs-badge waiting">تقرير تحقق جاهز للطباعة</span>',
+    closed_resolved: '<span class="vs-badge closed">مكتملة — تم تلافي كل الملاحظات</span>',
+    closed_forced: '<span class="vs-badge closed">أُغلقت إداريًا بواسطة المدير</span>'
+  };
+  return map[status] || status;
+}
+function vsNoteStatusBadge(status){
+  const map = {
+    open: '<span class="vs-badge open">مفتوحة</span>',
+    handed_to_supervisor: '<span class="vs-badge handed">محوّلة للمشرف</span>',
+    resolved: '<span class="vs-badge resolved">تم التلافي</span>',
+    unresolved: '<span class="vs-badge unresolved">لم يتم التلافي</span>',
+    not_reviewed: '<span class="vs-badge not-reviewed">لم تتم المراجعة</span>',
+    closed_forced: '<span class="vs-badge closed">أُغلقت إداريًا</span>'
+  };
+  return map[status] || status;
+}
+
+/* ===================== إنشاء زيارة (الإدارة) ===================== */
+function vsPopulateGovSelect(){
+  const sel = document.getElementById('vs-gov');
+  if(!sel) return;
+  sel.innerHTML = '<option value="">اختر...</option>' + Object.keys(VS_GEO).map(g=>`<option value="${g}">${g}</option>`).join('');
+}
+function vsOnGovChange(){
+  const gov = document.getElementById('vs-gov').value;
+  const areaSel = document.getElementById('vs-area');
+  const areas = VS_GEO[gov] || [];
+  areaSel.innerHTML = areas.length
+    ? '<option value="">اختر...</option>' + areas.map(a=>`<option value="${a}">${a}</option>`).join('')
+    : '<option value="">اختر المحافظة أولاً...</option>';
+  vsRefreshLastVisitHint();
+}
+function vsOnAreaChange(){
+  vsRefreshLastVisitHint();
+}
+function vsRefreshLastVisitHint(){
+  const area = document.getElementById('vs-area').value;
+  const visitsForArea = VS.visits.filter(v=>v.area===area).sort((a,b)=> b.periodTo.localeCompare(a.periodTo));
+  const hint = document.getElementById('vs-last-visit-hint');
+  hint.textContent = visitsForArea.length
+    ? 'آخر زيارة مسجلة لهذه المنطقة: ' + vsFmtDate(visitsForArea[0].periodTo)
+    : 'لا توجد زيارات سابقة مسجلة لهذه المنطقة';
+}
+function vsRenderSupervisorCheckboxes(){
+  const wrap = document.getElementById('vs-supervisor-list');
+  if(!wrap) return;
+  wrap.innerHTML = VS_SUPERVISORS.map(name=>`<label><input type="checkbox" value="${name}" onchange="this.closest('label').classList.toggle('checked',this.checked)"> ${name}</label>`).join('');
+}
+function vsTogglePeriod(){
+  const mode = document.getElementById('vs-period-mode').value;
+  document.getElementById('vs-period-last').style.display = mode==='last' ? '' : 'none';
+  document.getElementById('vs-period-from').style.display = mode==='range' ? '' : 'none';
+  document.getElementById('vs-period-to').style.display = mode==='range' ? '' : 'none';
+}
+function vsBindTypeToggle(){
+  document.querySelectorAll('#vs-type-toggle input[type=checkbox]').forEach(cb=>{
+    cb.onchange = ()=> cb.closest('label').classList.toggle('checked', cb.checked);
+  });
+}
+function vsResetCreateForm(){
+  document.getElementById('vs-gov').value = '';
+  document.getElementById('vs-area').innerHTML = '<option value="">اختر المحافظة أولاً...</option>';
+  document.querySelectorAll('#vs-supervisor-list input').forEach(cb=>{ cb.checked=false; cb.closest('label').classList.remove('checked'); });
+  document.getElementById('vs-until').value = '';
+  document.getElementById('vs-from-month').value = '';
+  document.getElementById('vs-to-month').value = '';
+  document.getElementById('vs-visit-start').value = '';
+  document.getElementById('vs-last-visit-hint').textContent = 'آخر زيارة مسجلة لهذه المنطقة: —';
+}
+function vsHideNotice(){
+  document.getElementById('vs-notice-box').style.display = 'none';
+}
+let vsLastCreatedVisitId = null;
+function vsCreateVisit(){
+  const gov = document.getElementById('vs-gov').value;
+  const area = document.getElementById('vs-area').value;
+  if(!gov){ alert('اختر المحافظة أولاً'); return; }
+  if(!area){ alert('اختر المنطقة'); return; }
+  const supervisors = [...document.querySelectorAll('#vs-supervisor-list input:checked')].map(cb=>cb.value);
+  if(supervisors.length===0){ alert('اختر مشرفًا واحدًا على الأقل'); return; }
+  const visitStart = document.getElementById('vs-visit-start').value;
+  if(!visitStart){ alert('حدد تاريخ بداية الزيارة (لخطاب الزيارة)'); return; }
+  const types = [...document.querySelectorAll('#vs-type-toggle input:checked')].map(cb=>cb.value);
+  if(types.length===0){ alert('اختر نوع زيارة واحد على الأقل'); return; }
+
+  const mode = document.getElementById('vs-period-mode').value;
+  let periodFrom, periodTo;
+  if(mode==='last'){
+    const until = document.getElementById('vs-until').value;
+    if(!until){ alert('حدد تاريخ "حتى"'); return; }
+    const prior = VS.visits.filter(v=>v.area===area).sort((a,b)=> b.periodTo.localeCompare(a.periodTo))[0];
+    periodFrom = prior ? prior.periodTo : until;
+    periodTo = until;
+  } else {
+    const fromM = document.getElementById('vs-from-month').value;
+    const toM = document.getElementById('vs-to-month').value;
+    if(!fromM || !toM){ alert('حدد الشهر من والشهر إلى'); return; }
+    periodFrom = fromM + '-01';
+    periodTo = toM + '-01';
+  }
+
+  const newVisit = {
+    id: vsUid('v'),
+    governorate: gov, area, supervisors, periodFrom, periodTo, visitStartDate: visitStart, types,
+    status: 'notes_in_progress',
+    round: 1,
+    reportSentDate: null,
+    execStart: null, execEnd: null, facilityCount: null,
+    planTotals: { 'منظم': 21, 'محبس': 60, 'تجاري': 40, 'صناعي': 3, 'محطة': 1, 'سكني': 300 }, // تجريبي — في النظام الحقيقي يُقرأ من الخطة السنوية للمنطقة
+    // بنود تجريبية — في النظام الحقيقي تُستخرج من المخطط السنوي للمنطقة والفترة
+    items: [
+      { id: vsUid('i'), code:'R01', name:'منظم رقم R01', kind:'منظم', maint:'كاملة', fromPlan:true, notes:[] },
+      { id: vsUid('i'), code:'R03', name:'منظم رقم R03', kind:'منظم', maint:'بسيطة', fromPlan:true, notes:[] },
+      { id: vsUid('i'), code:'H93', name:'محبس H93', kind:'محبس', maint:'بسيطة', fromPlan:true, notes:[] }
+    ]
+  };
+  VS.visits.unshift(newVisit);
+  vsLastCreatedVisitId = newVisit.id;
+  vsSave(VS);
+  vsRenderVisitsList();
+  vsRenderNotesVisitSelect();
+  vsShowNotice(newVisit);
+  vsResetCreateForm();
+}
+
+function vsShowNotice(visit){
+  const box = document.getElementById('vs-notice-box');
+  const body = document.getElementById('vs-notice-body');
+  body.innerHTML = `
+    <p>سيتم عمل زيارة بداية من تاريخ <b>${vsFmtDate(visit.visitStartDate)}</b> من السادة مشرفي إدارة مراقبة أنشطة التشغيل
+    لمنطقة عمل <b>${visit.area}</b> (محافظة ${visit.governorate}) وذلك لمراجعة أعمال ${visit.types.join(' و')}
+    ومتابعة تنفيذ خطط الصيانة والتشغيل، وعليه يرجى التكرم باتخاذ اللازم نحو تسهيل مهمة السادة المشرفين القائمين بالزيارة.</p>
+    <table class="p-sup-table" style="width:100%; border-collapse:collapse; margin-top:12px;">
+      <thead><tr><th style="border:1px solid var(--line); padding:6px;">م</th><th style="border:1px solid var(--line); padding:6px;">اسم المشرف</th></tr></thead>
+      <tbody>${visit.supervisors.map((s,i)=>`<tr><td style="border:1px solid var(--line); padding:6px; text-align:center;">${i+1}</td><td style="border:1px solid var(--line); padding:6px;">${s}</td></tr>`).join('')}</tbody>
+    </table>
+  `;
+  box.style.display = 'block';
+}
+
+function vsGoCreateToNotes(visitId){
+  showPage('vs-notes');
+  document.getElementById('vs-my-visit').value = visitId;
+  vsLoadVisitIntoNotes(visitId);
+}
+
+function vsRenderVisitsList(){
+  const body = document.getElementById('vs-visits-list');
+  if(!body) return;
+  body.innerHTML = VS.visits.map(v=>`
+    <tr>
+      <td>${v.area}</td>
+      <td>${vsFmtDate(v.periodFrom)} — ${vsFmtDate(v.periodTo)}</td>
+      <td>${v.types.join(' + ')}</td>
+      <td>${v.supervisors.join('، ')}</td>
+      <td>${vsStatusBadge(v.status)}</td>
+      <td><button class="vs-open-btn" onclick="vsGoToVisitNotes('${v.id}')">فتح</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" style="color:var(--ink-soft);">لا توجد زيارات بعد</td></tr>';
+}
+function vsGoToVisitNotes(id){
+  showPage('vs-notes');
+  document.getElementById('vs-my-visit').value = id;
+  vsLoadVisitIntoNotes(id);
+}
+
+/* ===================== الملاحظات (المشرف) ===================== */
+function vsRenderNotesVisitSelect(){
+  const sel = document.getElementById('vs-my-visit');
+  if(!sel) return;
+  const current = sel.value;
+  // المشرف يشوف فقط الزيارات التي يمكنه العمل عليها حاليًا (تسجيل ملاحظات أو تحقق)
+  const workable = VS.visits.filter(v=> ['notes_in_progress','handed_to_supervisor','verification_in_progress'].includes(v.status));
+  sel.innerHTML = workable.map(v=>
+    `<option value="${v.id}">${v.area} — ${vsFmtDate(v.periodFrom)} إلى ${vsFmtDate(v.periodTo)}${v.round>1?' (جولة تحقق '+v.round+')':''}</option>`
+  ).join('') || '<option value="">لا توجد زيارات متاحة حاليًا</option>';
+  if(current && workable.find(v=>v.id===current)) sel.value = current;
+}
+let vsCurrentVisitId = null;
+let vsActiveKindTab = 'منظم';
+function vsLoadVisitIntoNotes(visitId){
+  vsCurrentVisitId = visitId;
+  const visit = vsFindVisit(visitId);
+  if(!visit) return;
+  document.getElementById('vs-my-visit-type').textContent = visit.types.join(' + ');
+  document.getElementById('vs-exec-start').value = visit.execStart || '';
+  document.getElementById('vs-exec-end').value = visit.execEnd || '';
+  document.getElementById('vs-exec-count').value = visit.facilityCount != null ? visit.facilityCount : '';
+
+  // لو هذه الزيارة بانتظار بدء زيارة التحقق (تم التحويل للمشرف)، حوّلها تلقائيًا لحالة "جارٍ التحقق"
+  if(visit.status === 'handed_to_supervisor'){
+    visit.status = 'verification_in_progress';
+    vsSave(VS);
+  }
+
+  const isVerify = visit.status === 'verification_in_progress';
+  document.getElementById('vs-verify-banner').style.display = isVerify ? 'block' : 'none';
+  document.getElementById('vs-verify-round').textContent = visit.round;
+  document.getElementById('vs-finish-btn').textContent = isVerify
+    ? 'إنهاء تسجيل نتائج التحقق وتسليم التقرير للمدير'
+    : 'إنهاء تسجيل الملاحظات وتسليم التقرير للمدير';
+
+  vsRenderKindTabs(visit);
+  vsRenderItemsTable(visit);
+  vsRefreshStats(visit);
+}
+function vsRenderKindTabs(visit){
+  const wrap = document.getElementById('vs-kind-tabs');
+  const kindsPresent = [...new Set(visit.items.map(it=>it.kind))];
+  // رتّب حسب VS_KINDS لثبات الترتيب
+  const ordered = VS_KINDS.filter(k=>kindsPresent.includes(k));
+  if(!ordered.includes(vsActiveKindTab) && ordered.length) vsActiveKindTab = ordered[0];
+  wrap.innerHTML = ordered.map(k=>{
+    const count = visit.items.filter(it=>it.kind===k).length;
+    return `<div class="vs-kind-tab ${k===vsActiveKindTab?'active':''}" onclick="vsSwitchKindTab('${k}')">${VS_KIND_LABELS[k]} <span class="cnt">(${count})</span></div>`;
+  }).join('');
+}
+function vsSwitchKindTab(kind){
+  vsActiveKindTab = kind;
+  const visit = vsFindVisit(vsCurrentVisitId);
+  vsRenderKindTabs(visit);
+  vsRenderItemsTable(visit);
+}
+function vsRenderItemsTable(visit){
+  const isPm = vsActiveKindTab === 'سكني';
+  const thead = document.getElementById('vs-items-thead');
+  const body = document.getElementById('vs-items-body');
+  const items = visit.items.filter(it=>it.kind===vsActiveKindTab);
+  const isVerify = visit.status === 'verification_in_progress';
+
+  if(isPm){
+    thead.innerHTML = `<tr><th>CRN</th><th>المكان</th><th>الملاحظات</th><th></th></tr>`;
+    body.innerHTML = items.map(it=>`
+      <tr data-item="${it.id}">
+        <td class="vs-code">${it.code}</td>
+        <td>${it.name}</td>
+        <td class="vs-note-count">${it.notes.length>0 ? `عدد الملاحظات: <b>${it.notes.length}</b>` : 'لا توجد ملاحظات'}</td>
+        <td><button class="vs-open-btn ${it.notes.length>0?'has-notes':''}" onclick="vsPmOpenModal('${it.id}')">${isVerify?'مراجعة التحقق':'فتح الملاحظات'}</button></td>
+      </tr>
+    `).join('') || `<tr><td colspan="4" style="color:var(--ink-soft);">لا توجد بنود من هذا النوع في الزيارة</td></tr>`;
+  } else {
+    thead.innerHTML = `<tr><th>الكود</th><th>النوع</th><th>نوع الصيانة</th><th>الملاحظات</th><th></th></tr>`;
+    body.innerHTML = items.map(it=>`
+      <tr data-item="${it.id}">
+        <td class="vs-code">${it.code}</td>
+        <td>${it.kind}</td>
+        <td>${it.maint ? `<span class="vs-badge ${it.maint==='كاملة'?'full':'simple'}">${it.maint}</span>` : '—'}</td>
+        <td class="vs-note-count">${it.notes.length>0 ? `عدد الملاحظات: <b>${it.notes.length}</b>` : 'لا توجد ملاحظات'}</td>
+        <td><button class="vs-open-btn ${it.notes.length>0?'has-notes':''}" onclick="vsOpenModal('${it.id}')">${isVerify?'مراجعة التحقق':'فتح الملاحظات'}</button></td>
+      </tr>
+    `).join('') || `<tr><td colspan="5" style="color:var(--ink-soft);">لا توجد بنود من هذا النوع في الزيارة</td></tr>`;
+  }
+}
+function vsRefreshStats(visit){
+  const total = visit.items.length;
+  const noted = visit.items.filter(it=>it.notes.length>0).length;
+  const fixed = visit.items.reduce((s,it)=> s + it.notes.filter(n=>/تم التلافي أثناء المرور/.test(n.text)).length, 0);
+  document.getElementById('vs-stat-total').textContent = total;
+  document.getElementById('vs-stat-noted').textContent = noted;
+  document.getElementById('vs-stat-fixed').textContent = fixed;
+}
+function vsSaveExecDetails(){
+  const visit = vsFindVisit(vsCurrentVisitId);
+  if(!visit){ alert('اختر الزيارة أولاً'); return; }
+  const start = document.getElementById('vs-exec-start').value;
+  const end = document.getElementById('vs-exec-end').value;
+  const count = document.getElementById('vs-exec-count').value;
+  if(!start || !end){ alert('حدد تاريخ بداية ونهاية التنفيذ'); return; }
+  visit.execStart = start;
+  visit.execEnd = end;
+  visit.facilityCount = count ? Number(count) : null;
+  vsSave(VS);
+  alert('تم حفظ بيانات التنفيذ.');
+}
+
+/* ===================== إضافة بند جديد (المشرف) ===================== */
+function vsToggleAddItem(){
+  const form = document.getElementById('vs-add-item-form');
+  form.style.display = form.style.display==='none' ? 'block' : 'none';
+  if(form.style.display==='block') vsNewItemKindChanged();
+}
+function vsNewItemKindChanged(){
+  const kind = document.getElementById('vs-new-item-kind').value;
+  const codeLabel = kind==='سكني' ? 'CRN' : 'الكود';
+  document.querySelector('#vs-new-item-code-wrap label').innerHTML = codeLabel + ' <span class="br-req">*</span>';
+}
+function vsAddNewItem(){
+  const visit = vsFindVisit(vsCurrentVisitId);
+  if(!visit) return;
+  const kind = document.getElementById('vs-new-item-kind').value;
+  const code = document.getElementById('vs-new-item-code').value.trim();
+  const name = document.getElementById('vs-new-item-name').value.trim();
+  if(!code){ alert('اكتب الكود / CRN'); return; }
+  if(!name){ alert('اكتب اسم المكان أو المنشأة'); return; }
+  visit.items.push({
+    id: vsUid('i'), code, name, kind,
+    maint: (kind==='سكني') ? null : 'بسيطة',
+    fromPlan: false,
+    notes: []
+  });
+  vsSave(VS);
+  document.getElementById('vs-new-item-code').value = '';
+  document.getElementById('vs-new-item-name').value = '';
+  vsToggleAddItem();
+  vsActiveKindTab = kind;
+  vsRenderKindTabs(visit);
+  vsRenderItemsTable(visit);
+  vsRefreshStats(visit);
+}
+
+/* ===================== مودال ملاحظات بند الشبكة ===================== */
+let vsCurrentItemId = null;
+function vsFindItemById(visitId, itemId){
+  const visit = vsFindVisit(visitId);
+  return visit ? visit.items.find(i=>i.id===itemId) : null;
+}
+function vsRenderExisting(itemId){
+  const wrap = document.getElementById('vsExistingNotes');
+  const item = vsFindItemById(vsCurrentVisitId, itemId);
+  const visit = vsFindVisit(vsCurrentVisitId);
+  const isVerify = visit.status === 'verification_in_progress';
+  const notes = item ? item.notes : [];
+  if(notes.length===0){
+    wrap.innerHTML = '<p style="color:var(--ink-soft); font-size:13px;">لا توجد ملاحظات مسجلة بعد على هذا البند.</p>';
+    return;
+  }
+  wrap.innerHTML = notes.map((n,i)=>{
+    const needsVerify = isVerify && n.replyStatus === 'handed_to_supervisor';
+    const lastVerif = n.verification && n.verification.length ? n.verification[n.verification.length-1] : null;
+    let verifyControls = '';
+    if(needsVerify){
+      const cur = lastVerif && lastVerif.round===visit.round ? lastVerif.result : null;
+      verifyControls = `
+        <div class="vs-verify-row">
+          <button type="button" class="vs-verify-btn resolved ${cur==='resolved'?'active':''}" onclick="vsSetVerification('${itemId}',${i},'resolved')">تم التلافي</button>
+          <button type="button" class="vs-verify-btn unresolved ${cur==='unresolved'?'active':''}" onclick="vsSetVerification('${itemId}',${i},'unresolved')">لم يتم التلافي</button>
+        </div>`;
+    }
+    return `
+    <div class="vs-note-item">
+      <button class="del" onclick="vsDeleteNote('${itemId}',${i})">✕ حذف</button>
+      ${n.text}
+      <div class="meta">${n.meta} ${vsNoteStatusBadge(n.replyStatus)}</div>
+      ${verifyControls}
+    </div>`;
+  }).join('');
+}
+function vsOpenModal(itemId){
+  vsCurrentItemId = itemId;
+  const item = vsFindItemById(vsCurrentVisitId, itemId);
+  const visit = vsFindVisit(vsCurrentVisitId);
+  const isVerify = visit.status === 'verification_in_progress';
+  document.getElementById('vsModalTitle').textContent = 'ملاحظات البند — ' + item.code;
+  document.getElementById('vsModalSub').textContent = item.kind + (item.maint ? ' — صيانة ' + item.maint : '');
+  document.getElementById('vsNewNoteText').value = '';
+  document.getElementById('vsAttachNameLabel').textContent = '';
+  document.getElementById('vsAttachInput').value = '';
+  document.getElementById('vsFixedOnSpot').checked = false;
+  // في زيارة التحقق: نخفي نموذج "ملاحظة جديدة" إلا لو المستخدم يريد تسجيل ملاحظة جديدة مكتشفة أثناء التحقق
+  document.getElementById('vsNewNoteWrap').style.display = isVerify ? 'none' : 'block';
+  document.getElementById('vsAddNoteBtn').style.display = isVerify ? 'none' : 'inline-block';
+  vsRenderExisting(itemId);
+  document.getElementById('vsModalOverlay').classList.add('open');
+}
+function vsCloseModal(){
+  document.getElementById('vsModalOverlay').classList.remove('open');
+  vsCurrentItemId = null;
+  const visit = vsFindVisit(vsCurrentVisitId);
+  if(visit){ vsRenderItemsTable(visit); vsRefreshStats(visit); }
+}
+function vsAttachName(input){
+  document.getElementById('vsAttachNameLabel').textContent = input.files[0] ? input.files[0].name : '';
+}
+function vsAddNote(){
+  const text = document.getElementById('vsNewNoteText').value.trim();
+  const fixed = document.getElementById('vsFixedOnSpot').checked;
+  if(!text && !fixed){ alert('اكتب الملاحظة أو حدد "تم التلافي أثناء المرور"'); return; }
+  const item = vsFindItemById(vsCurrentVisitId, vsCurrentItemId);
+  const visit = vsFindVisit(vsCurrentVisitId);
+  const attach = document.getElementById('vsAttachNameLabel').textContent;
+  if(text){
+    item.notes.push({
+      id: vsUid('n'),
+      text: text + (fixed ? ' (تم التلافي أثناء المرور)' : ''),
+      action: '',
+      meta: vsFmtDate(new Date().toISOString().slice(0,10)) + ' — ' + visit.supervisors.join('، ') + (attach ? ' — مرفق: ' + attach : ''),
+      replyStatus: fixed ? 'closed_forced' : 'open',
+      roundRecorded: visit.round,
+      verification: []
+    });
+  }
+  vsSave(VS);
+  vsRenderExisting(vsCurrentItemId);
+  document.getElementById('vsNewNoteText').value = '';
+  document.getElementById('vsAttachNameLabel').textContent = '';
+  document.getElementById('vsAttachInput').value = '';
+}
+function vsSetVerification(itemId, noteIdx, result){
+  const item = vsFindItemById(vsCurrentVisitId, itemId);
+  const visit = vsFindVisit(vsCurrentVisitId);
+  const note = item.notes[noteIdx];
+  note.verification = note.verification.filter(v=>v.round!==visit.round);
+  note.verification.push({round: visit.round, result, date: new Date().toISOString().slice(0,10)});
+  note.replyStatus = result; // 'resolved' | 'unresolved'
+  vsSave(VS);
+  vsRenderExisting(itemId);
+}
+function vsDeleteNote(itemId, idx){
+  const item = vsFindItemById(vsCurrentVisitId, itemId);
+  item.notes.splice(idx,1);
+  vsSave(VS);
+  vsRenderExisting(itemId);
+}
+document.getElementById('vsModalOverlay').addEventListener('click', e=>{
+  if(e.target.id==='vsModalOverlay') vsCloseModal();
+});
+
+/* ===================== مودال ملاحظات الصيانة الوقائية (سكني) ===================== */
+let vsPmCurrentItemId = null;
+function vsPmRenderExisting(itemId){
+  const wrap = document.getElementById('vsPmExistingNotes');
+  const item = vsFindItemById(vsCurrentVisitId, itemId);
+  const visit = vsFindVisit(vsCurrentVisitId);
+  const isVerify = visit.status === 'verification_in_progress';
+  const notes = item ? item.notes : [];
+  if(notes.length===0){
+    wrap.innerHTML = '<p style="color:var(--ink-soft); font-size:13px;">لا توجد ملاحظات مسجلة بعد على هذا العميل.</p>';
+    return;
+  }
+  wrap.innerHTML = notes.map((n,i)=>{
+    const needsVerify = isVerify && n.replyStatus === 'handed_to_supervisor';
+    const lastVerif = n.verification && n.verification.length ? n.verification[n.verification.length-1] : null;
+    let verifyControls = '';
+    if(needsVerify){
+      const cur = lastVerif && lastVerif.round===visit.round ? lastVerif.result : null;
+      verifyControls = `
+        <div class="vs-verify-row">
+          <button type="button" class="vs-verify-btn resolved ${cur==='resolved'?'active':''}" onclick="vsPmSetVerification('${itemId}',${i},'resolved')">تم التلافي</button>
+          <button type="button" class="vs-verify-btn unresolved ${cur==='unresolved'?'active':''}" onclick="vsPmSetVerification('${itemId}',${i},'unresolved')">لم يتم التلافي</button>
+        </div>`;
+    }
+    return `
+    <div class="vs-note-item">
+      <button class="del" onclick="vsPmDeleteNote('${itemId}',${i})">✕ حذف</button>
+      <b>${(n.affected||[]).join('، ') || 'بدون تصنيف مشتملات'}</b><br>
+      ${n.text}
+      ${n.action ? `<br><span style="color:var(--ink-soft);">الإجراء المتخذ: ${n.action}</span>` : ''}
+      <div class="meta">${n.meta} ${vsNoteStatusBadge(n.replyStatus)}</div>
+      ${verifyControls}
+    </div>`;
+  }).join('');
+}
+function vsPmOpenModal(itemId){
+  vsPmCurrentItemId = itemId;
+  const item = vsFindItemById(vsCurrentVisitId, itemId);
+  const visit = vsFindVisit(vsCurrentVisitId);
+  const isVerify = visit.status === 'verification_in_progress';
+  document.getElementById('vsPmModalTitle').textContent = 'ملاحظات عميل الصيانة الوقائية — ' + item.code;
+  document.getElementById('vsPmModalSub').textContent = item.name;
+  document.getElementById('vsPm-gov').value = visit.governorate || '';
+  document.getElementById('vsPm-area').value = visit.area || '';
+  document.getElementById('vsPm-sector').value = '';
+  document.getElementById('vsPm-block').value = '';
+  document.getElementById('vsPm-building').value = '';
+  document.getElementById('vsPm-apartment').value = '';
+  document.querySelectorAll('#vsPm-affected-list input').forEach(cb=>cb.checked=false);
+  document.getElementById('vsPm-desc').value = '';
+  document.getElementById('vsPm-action').value = '';
+  document.getElementById('vsPmAttachNameLabel').textContent = '';
+  document.getElementById('vsPmAttachInput').value = '';
+  document.getElementById('vsPmFixedOnSpot').checked = false;
+  document.getElementById('vsPmNewNoteWrap').style.display = isVerify ? 'none' : 'block';
+  document.getElementById('vsPmAddNoteBtn').style.display = isVerify ? 'none' : 'inline-block';
+  vsPmRenderExisting(itemId);
+  document.getElementById('vsPmModalOverlay').classList.add('open');
+}
+function vsPmCloseModal(){
+  document.getElementById('vsPmModalOverlay').classList.remove('open');
+  vsPmCurrentItemId = null;
+  const visit = vsFindVisit(vsCurrentVisitId);
+  if(visit){ vsRenderItemsTable(visit); vsRefreshStats(visit); }
+}
+function vsPmAttachName(input){
+  document.getElementById('vsPmAttachNameLabel').textContent = input.files[0] ? input.files[0].name : '';
+}
+function vsPmAddNote(){
+  const desc = document.getElementById('vsPm-desc').value.trim();
+  const fixed = document.getElementById('vsPmFixedOnSpot').checked;
+  if(!desc && !fixed){ alert('اكتب وصف الملاحظة أو حدد "تم التلافي أثناء المرور"'); return; }
+  const affected = [...document.querySelectorAll('#vsPm-affected-list input:checked')].map(cb=>cb.value);
+  const action = document.getElementById('vsPm-action').value.trim();
+  const item = vsFindItemById(vsCurrentVisitId, vsPmCurrentItemId);
+  const visit = vsFindVisit(vsCurrentVisitId);
+  const attach = document.getElementById('vsPmAttachNameLabel').textContent;
+
+  // تحديث بيانات الـCRN المسجّلة على البند نفسه (آخر تسجيل يحدّث الموقع)
+  item.crn = {
+    governorate: document.getElementById('vsPm-gov').value,
+    area: document.getElementById('vsPm-area').value,
+    sector: document.getElementById('vsPm-sector').value,
+    block: document.getElementById('vsPm-block').value,
+    building: document.getElementById('vsPm-building').value,
+    apartment: document.getElementById('vsPm-apartment').value
+  };
+
+  if(desc){
+    item.notes.push({
+      id: vsUid('n'),
+      text: desc + (fixed ? ' (تم التلافي أثناء المرور)' : ''),
+      action,
+      affected,
+      meta: vsFmtDate(new Date().toISOString().slice(0,10)) + ' — ' + visit.supervisors.join('، ') + (attach ? ' — مرفق: ' + attach : ''),
+      replyStatus: fixed ? 'closed_forced' : 'open',
+      roundRecorded: visit.round,
+      verification: []
+    });
+  }
+  vsSave(VS);
+  vsPmRenderExisting(vsPmCurrentItemId);
+  document.getElementById('vsPm-desc').value = '';
+  document.getElementById('vsPm-action').value = '';
+  document.getElementById('vsPmAttachNameLabel').textContent = '';
+  document.getElementById('vsPmAttachInput').value = '';
+  document.querySelectorAll('#vsPm-affected-list input').forEach(cb=>cb.checked=false);
+}
+function vsPmSetVerification(itemId, noteIdx, result){
+  const item = vsFindItemById(vsCurrentVisitId, itemId);
+  const visit = vsFindVisit(vsCurrentVisitId);
+  const note = item.notes[noteIdx];
+  note.verification = note.verification.filter(v=>v.round!==visit.round);
+  note.verification.push({round: visit.round, result, date: new Date().toISOString().slice(0,10)});
+  note.replyStatus = result;
+  vsSave(VS);
+  vsPmRenderExisting(itemId);
+}
+function vsPmDeleteNote(itemId, idx){
+  const item = vsFindItemById(vsCurrentVisitId, itemId);
+  item.notes.splice(idx,1);
+  vsSave(VS);
+  vsPmRenderExisting(itemId);
+}
+document.getElementById('vsPmModalOverlay').addEventListener('click', e=>{
+  if(e.target.id==='vsPmModalOverlay') vsPmCloseModal();
+});
+
+/* ===================== تسليم التقرير (المشرف) ===================== */
+function vsFinishVisit(){
+  const visit = vsFindVisit(vsCurrentVisitId);
+  if(!visit) return;
+  if(visit.status === 'notes_in_progress'){
+    visit.status = 'ready_to_print';
+    vsSave(VS);
+    alert('تم تسليم التقرير للمدير. سيقوم المدير بطباعته وإرساله للمنطقة.');
+  } else if(visit.status === 'verification_in_progress'){
+    // أي ملاحظة كانت محوّلة للمشرف ولم تُراجع تبقى "لم تتم المراجعة"
+    visit.items.forEach(it=>{
+      it.notes.forEach(n=>{
+        if(n.replyStatus === 'handed_to_supervisor'){
+          n.replyStatus = 'not_reviewed';
+        }
+      });
+    });
+    visit.status = 'verification_ready_to_print';
+    vsSave(VS);
+    alert('تم تسليم تقرير التحقق للمدير.');
+  } else {
+    alert('هذه الزيارة سبق تسليمها للمدير.');
+  }
+  vsRenderAll();
+}
+
+/* ===================== ردود المناطق (الإدارة) ===================== */
+function vrEligibleVisits(){
+  return VS.visits.filter(v=> v.status==='sent_awaiting_reply');
+}
+function vrRenderVisitSelect(){
+  const sel = document.getElementById('vr-visit');
+  if(!sel) return;
+  const visits = vrEligibleVisits();
+  sel.innerHTML = visits.map(v=>
+    `<option value="${v.id}">${v.area} — ${vsFmtDate(v.periodFrom)} إلى ${vsFmtDate(v.periodTo)}</option>`
+  ).join('') || '<option value="">لا توجد زيارات بانتظار رد</option>';
+  if(visits.length) vrLoadVisit(visits[0].id);
+  else document.getElementById('vr-notes-list').innerHTML = '';
+}
+function vrLoadVisit(visitId){
+  const visit = vsFindVisit(visitId);
+  const wrap = document.getElementById('vr-notes-list');
+  if(!visit){ wrap.innerHTML=''; return; }
+  const openNotes = [];
+  visit.items.forEach(it=>{
+    it.notes.forEach((n,idx)=>{
+      if(n.replyStatus==='open' || n.replyStatus==='unresolved' || n.replyStatus==='not_reviewed'){
+        openNotes.push({itemId: it.id, code:it.code, kind:it.kind, text:n.text, idx});
+      }
+    });
+  });
+  if(openNotes.length===0){
+    wrap.innerHTML = '<p style="color:var(--ink-soft); font-size:13px;">لا توجد ملاحظات بانتظار رد على هذه الزيارة.</p>';
+    return;
+  }
+  wrap.innerHTML = openNotes.map(n => `
+    <label class="part-check" style="display:flex; align-items:flex-start; gap:8px; margin-bottom:10px;">
+      <input type="checkbox" class="vr-note-check" data-item="${n.itemId}" data-idx="${n.idx}" style="margin-top:3px;">
+      <span style="flex:1;">
+        <b class="vs-code">${n.code}</b> (${n.kind}) — ${n.text}
+        <div class="form-grid" style="margin-top:6px; grid-template-columns: 1fr 1fr;">
+          <div class="f-item" style="margin:0;">
+            <label style="font-size:11px;">يُحال إلى مشرف</label>
+            <select class="dd vr-assign-sup" data-item="${n.itemId}" data-idx="${n.idx}" style="padding:6px 8px; font-size:12.5px;">
+              ${visit.supervisors.map(s=>`<option value="${s}">${s}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      </span>
+    </label>
+  `).join('');
+}
+function vrAttachName(input){
+  document.getElementById('vr-attach-name').textContent = input.files[0] ? ('المرفق: ' + input.files[0].name) : '';
+}
+function vrSaveReply(){
+  const visitId = document.getElementById('vr-visit').value;
+  const date = document.getElementById('vr-date').value;
+  if(!visitId){ alert('اختر الزيارة / التقرير أولاً'); return; }
+  if(!date){ alert('حدد تاريخ وصول الرد'); return; }
+  const checks = [...document.querySelectorAll('.vr-note-check:checked')];
+  if(checks.length===0){ alert('حدد الملاحظات التي وصل ردّ بشأنها على الأقل'); return; }
+
+  const visit = vsFindVisit(visitId);
+  const attach = document.getElementById('vr-attach-name').textContent.replace('المرفق: ','');
+  checks.forEach(chk=>{
+    const itemId = chk.dataset.item, idx = +chk.dataset.idx;
+    const item = visit.items.find(i=>i.id===itemId);
+    const assignSel = document.querySelector(`.vr-assign-sup[data-item="${itemId}"][data-idx="${idx}"]`);
+    if(item && item.notes[idx]){
+      item.notes[idx].replyStatus = 'reply_logged_pending_handoff';
+      item.notes[idx].assignedSupervisor = assignSel ? assignSel.value : visit.supervisors[0];
+    }
+  });
+  VS.replies.unshift({ visitId, date, attachment: attach, respondedCount: checks.length, round: visit.round });
+  visit.status = 'reply_logged';
+  vsSave(VS);
+  document.getElementById('vr-date').value = '';
+  document.getElementById('vr-attach').value = '';
+  document.getElementById('vr-attach-name').textContent = '';
+  vrRenderVisitSelect();
+  vrRenderRepliesList();
+  vsRenderAll();
+  alert('تم حفظ الرد. استخدم زر "تحويل للمشرف" لإرساله.');
+}
+function vrRenderRepliesList(){
+  const body = document.getElementById('vr-replies-list');
+  if(!body) return;
+  body.innerHTML = VS.replies.map(r=>{
+    const visit = vsFindVisit(r.visitId);
+    const canHandoff = visit && visit.status === 'reply_logged';
+    return `<tr>
+      <td>${visit ? visit.area : '—'}</td>
+      <td>${visit ? vsFmtDate(visit.periodFrom)+' — '+vsFmtDate(visit.periodTo) : '—'}</td>
+      <td>${vsFmtDate(r.date)}</td>
+      <td>${r.respondedCount}</td>
+      <td>${r.attachment || '—'}</td>
+      <td>${canHandoff ? `<button class="vs-open-btn" onclick="vrHandoffToSupervisor('${r.visitId}')">تحويل للمشرف</button>` : (visit?vsStatusBadge(visit.status):'—')}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" style="color:var(--ink-soft);">لا توجد ردود مسجلة بعد</td></tr>';
+}
+function vrHandoffToSupervisor(visitId){
+  const visit = vsFindVisit(visitId);
+  if(!visit) return;
+  if(!confirm('سيتم تحويل هذا الرد للمشرف(ين) المعنيين لبدء زيارة تحقق جديدة. متابعة؟')) return;
+  visit.round += 1;
+  visit.items.forEach(it=>{
+    it.notes.forEach(n=>{
+      if(n.replyStatus === 'reply_logged_pending_handoff'){
+        n.replyStatus = 'handed_to_supervisor';
+      }
+    });
+  });
+  visit.status = 'handed_to_supervisor';
+  vsSave(VS);
+  vrRenderRepliesList();
+  vsRenderAll();
+  alert('تم التحويل للمشرف. يمكنه الآن بدء زيارة التحقق من صفحة "الملاحظات".');
+}
+
+/* ===================== الاستعجالات (الإدارة) ===================== */
+function vsAddDays(iso, days){
+  const d = new Date(iso+'T00:00:00');
+  d.setDate(d.getDate()+days);
+  return d.toISOString().slice(0,10);
+}
+function vuRenderDue(){
+  const body = document.getElementById('vu-due-list');
+  if(!body) return;
+  const candidates = VS.visits.filter(v=> v.status==='sent_awaiting_reply' && v.reportSentDate);
+  body.innerHTML = candidates.map(v=>{
+    const due = vsAddDays(v.reportSentDate, 30);
+    const isDue = due <= new Date().toISOString().slice(0,10);
+    return `<tr>
+      <td>${v.area}</td>
+      <td>${vsFmtDate(v.periodFrom)} — ${vsFmtDate(v.periodTo)}</td>
+      <td>${vsFmtDate(v.reportSentDate)}</td>
+      <td>${vsFmtDate(due)}</td>
+      <td>${isDue ? '<span class="vs-badge open">مستحق الآن</span>' : '<span class="vs-badge waiting">لم يحن بعد</span>'}</td>
+      <td><button class="vs-open-btn" onclick="vuIssueUrgency('${v.id}')">إصدار استعجال</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" style="color:var(--ink-soft);">لا توجد زيارات بانتظار رد حاليًا</td></tr>';
+}
+function vuIssueUrgency(visitId){
+  const visit = vsFindVisit(visitId);
+  VS.urgencies.unshift({ visitId, issuedDate: new Date().toISOString().slice(0,10), round: visit.round });
+  vsSave(VS);
+  vuRenderDue();
+  vuRenderIssued();
+  vsRenderAll();
+  vsPrintTemplate('urgency', visitId);
+}
+function vuRenderIssued(){
+  const body = document.getElementById('vu-issued-list');
+  if(!body) return;
+  body.innerHTML = VS.urgencies.map(u=>{
+    const visit = vsFindVisit(u.visitId);
+    const unresponded = visit ? visit.items.reduce((s,it)=> s + it.notes.filter(n=>n.replyStatus==='open').length, 0) : 0;
+    return `<tr>
+      <td>${visit ? visit.area : '—'}</td>
+      <td>${visit ? vsFmtDate(visit.periodFrom)+' — '+vsFmtDate(visit.periodTo) : '—'}</td>
+      <td>${vsFmtDate(u.issuedDate)}</td>
+      <td>${unresponded}</td>
+      <td><button class="vs-open-btn" onclick="vsPrintTemplate('urgency','${u.visitId}')">عرض / طباعة</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="5" style="color:var(--ink-soft);">لا توجد استعجالات صادرة بعد</td></tr>';
+}
+
+/* ===================== المتابعة والملاحظات المفتوحة ===================== */
+function vfRenderAll(){
+  const allRows = [];
+  VS.visits.forEach(v=>{
+    v.items.forEach(it=>{
+      it.notes.forEach(n=>{
+        allRows.push({visitId:v.id, area:v.area, itemId:it.id, code:it.code, kind:it.kind, text:n.text, periodFrom:v.periodFrom, periodTo:v.periodTo, status:n.replyStatus});
+      });
+    });
+  });
+  const open = allRows.filter(r=>['open','unresolved','not_reviewed'].includes(r.status)).length;
+  const pending = allRows.filter(r=>['handed_to_supervisor','reply_logged_pending_handoff'].includes(r.status)).length;
+  const closed = allRows.filter(r=>['resolved','closed_forced'].includes(r.status)).length;
+
+  document.getElementById('vf-summary').innerHTML = `
+    <div class="vs-stat"><div class="n">${open}</div><div class="l">ملاحظات مفتوحة</div></div>
+    <div class="vs-stat"><div class="n">${pending}</div><div class="l">قيد المتابعة مع المشرف/المنطقة</div></div>
+    <div class="vs-stat"><div class="n">${closed}</div><div class="l">تم التلافي والإغلاق</div></div>
+  `;
+
+  document.getElementById('vf-notes-list').innerHTML = allRows.map(r=>`
+    <tr>
+      <td>${r.area}</td>
+      <td class="vs-code">${r.code} <span style="color:var(--ink-soft); font-weight:400;">(${r.kind})</span></td>
+      <td>${r.text}</td>
+      <td>${vsFmtDate(r.periodFrom)} — ${vsFmtDate(r.periodTo)}</td>
+      <td>${vsNoteStatusBadge(r.status)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" style="color:var(--ink-soft);">لا توجد ملاحظات مسجلة بعد</td></tr>';
+}
+
+/* ===================== إنهاء الزيارة إجباريًا (المدير) ===================== */
+function vsForceCloseVisit(visitId){
+  if(!confirm('سيتم إغلاق كل الملاحظات المفتوحة في هذه الزيارة إداريًا، حتى لو لم يتم التأكد من تلافيها فعليًا. هذا الإجراء نهائي. متابعة؟')) return;
+  const visit = vsFindVisit(visitId);
+  visit.items.forEach(it=>{
+    it.notes.forEach(n=>{
+      if(!['resolved'].includes(n.replyStatus)) n.replyStatus = 'closed_forced';
+    });
+  });
+  visit.status = 'closed_forced';
+  vsSave(VS);
+  vsRenderAll();
+}
+
+/* ===================== التقارير والأرشيف ===================== */
+function vpRenderReports(){
+  const body = document.getElementById('vp-reports-list');
+  if(!body) return;
+  body.innerHTML = VS.visits.map(v=>{
+    const canSend = v.status === 'ready_to_print';
+    const canSendVerify = v.status === 'verification_ready_to_print';
+    const canForceClose = !['closed_resolved','closed_forced'].includes(v.status);
+    let actionBtns = `<button class="vs-open-btn" onclick="vsPrintTemplate('visit','${v.id}')">عرض / طباعة</button>`;
+    if(canSend) actionBtns += ` <button class="vs-open-btn has-notes" onclick="vpMarkSent('${v.id}')">تسجيل الإرسال للمنطقة</button>`;
+    if(canSendVerify) actionBtns += ` <button class="vs-open-btn has-notes" onclick="vpMarkSent('${v.id}')">تسجيل الإرسال للمنطقة</button>`;
+    if(canForceClose) actionBtns += ` <button class="vs-open-btn" style="background:var(--bad-bg); color:var(--bad);" onclick="vsForceCloseVisit('${v.id}')">إنهاء إجباري</button>`;
+    return `
+    <tr>
+      <td>${v.area}</td>
+      <td>${vsFmtDate(v.periodFrom)} — ${vsFmtDate(v.periodTo)}</td>
+      <td>${v.types.join(' + ')}</td>
+      <td>${v.supervisors.join('، ')}</td>
+      <td>${vsStatusBadge(v.status)}</td>
+      <td style="white-space:nowrap;">${actionBtns}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" style="color:var(--ink-soft);">لا توجد تقارير بعد</td></tr>';
+}
+function vpMarkSent(visitId){
+  const visit = vsFindVisit(visitId);
+  if(!visit) return;
+  if(!confirm('تسجيل أن هذا التقرير تم طباعته وتسليمه فعليًا للمنطقة اليوم؟')) return;
+  visit.reportSentDate = new Date().toISOString().slice(0,10);
+  visit.status = 'sent_awaiting_reply';
+  vsSave(VS);
+  vsRenderAll();
+}
+
+/* ===================== الإدارة ===================== */
+function vaRenderAreas(){
+  const body = document.getElementById('va-areas-list');
+  if(!body) return;
+  const byArea = {};
+  VS.visits.forEach(v=>{ byArea[v.area] = (byArea[v.area]||0) + 1; });
+  const rows = Object.keys(byArea).map(a=>`<tr><td>${a}</td><td>${byArea[a]}</td></tr>`).join('');
+  body.innerHTML = rows || '<tr><td colspan="2" style="color:var(--ink-soft);">لا توجد بيانات بعد</td></tr>';
+}
+
+/* ===================== سجل الزيارات ===================== */
+function vlRenderAreaOptions(){
+  const sel = document.getElementById('vl-area-filter');
+  if(!sel) return;
+  const current = sel.value;
+  const areas = [...new Set(VS.visits.map(v=>v.area))];
+  sel.innerHTML = '<option value="">كل المناطق</option>' + areas.map(a=>`<option value="${a}">${a}</option>`).join('');
+  sel.value = current;
+}
+function vlClearFilters(){
+  document.getElementById('vl-area-filter').value = '';
+  document.getElementById('vl-type-filter').value = '';
+  document.getElementById('vl-from').value = '';
+  document.getElementById('vl-to').value = '';
+  vlRender();
+}
+function vlRender(){
+  const body = document.getElementById('vl-list');
+  if(!body) return;
+  const area = document.getElementById('vl-area-filter').value;
+  const type = document.getElementById('vl-type-filter').value;
+  const from = document.getElementById('vl-from').value;
+  const to = document.getElementById('vl-to').value;
+
+  let rows = VS.visits.slice();
+  if(area) rows = rows.filter(v=>v.area===area);
+  if(type) rows = rows.filter(v=>v.types.includes(type));
+  if(from) rows = rows.filter(v=>v.periodTo >= from);
+  if(to) rows = rows.filter(v=>v.periodFrom <= to);
+
+  body.innerHTML = rows.map(v=>`
+    <tr>
+      <td>${v.area}</td>
+      <td>${vsFmtDate(v.periodFrom)} — ${vsFmtDate(v.periodTo)}</td>
+      <td>${v.execStart ? (vsFmtDate(v.execStart)+' — '+vsFmtDate(v.execEnd)) : '<span style="color:var(--ink-soft);">لم تُسجَّل بعد</span>'}</td>
+      <td>${v.types.join(' + ')}</td>
+      <td>${v.supervisors.join('، ')}</td>
+      <td>${v.facilityCount != null ? v.facilityCount : '—'}</td>
+      <td>${vsStatusBadge(v.status)}</td>
+    </tr>
+  `).join('') || `<tr><td colspan="7" style="color:var(--ink-soft);">لا توجد زيارات مطابقة لبحثك</td></tr>`;
+}
+
+/* ===================== أداء المشرفين (المدير فقط) ===================== */
+function vperFilteredVisits(){
+  const period = document.getElementById('vper-period') ? document.getElementById('vper-period').value : 'all';
+  let rows = VS.visits.slice();
+  if(period==='custom'){
+    const from = document.getElementById('vper-from').value;
+    const to = document.getElementById('vper-to').value;
+    if(from) rows = rows.filter(v=>v.periodTo >= from);
+    if(to) rows = rows.filter(v=>v.periodFrom <= to);
+  } else if(period==='month' || period==='quarter'){
+    const days = period==='month' ? 30 : 90;
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-days);
+    const cutoffStr = cutoff.toISOString().slice(0,10);
+    rows = rows.filter(v=> v.periodTo >= cutoffStr);
+  }
+  return rows;
+}
+document.addEventListener('change', function(e){
+  if(e.target && e.target.id==='vper-period'){
+    const v = e.target.value;
+    document.getElementById('vper-custom-from').style.display = v==='custom' ? '' : 'none';
+    document.getElementById('vper-custom-to').style.display = v==='custom' ? '' : 'none';
+  }
+});
+let vperOpenSupervisor = null;
+function vperRenderMain(){
+  const cardsWrap = document.getElementById('vper-cards');
+  if(!cardsWrap) return;
+  const visits = vperFilteredVisits();
+
+  const bySupervisor = {};
+  visits.forEach(v=>{
+    v.supervisors.forEach(name=>{
+      if(!name) return;
+      if(!bySupervisor[name]) bySupervisor[name] = { visits:0, notes:0, items:0, facilities:0 };
+      bySupervisor[name].visits += 1;
+      bySupervisor[name].notes += v.items.reduce((s,it)=>s+it.notes.length,0);
+      bySupervisor[name].items += v.items.length;
+      bySupervisor[name].facilities += v.facilityCount || 0;
+    });
+  });
+
+  const names = Object.keys(bySupervisor);
+  const maxVisits = Math.max(1, ...names.map(n=>bySupervisor[n].visits));
+
+  cardsWrap.innerHTML = names.map(name=>{
+    const m = bySupervisor[name];
+    const pct = Math.round((m.visits / maxVisits) * 100);
+    return `
+      <div class="vs-perf-card" onclick="vperOpenDetail('${name}')">
+        <div class="name">${name}</div>
+        <div class="metrics">
+          <div><b>${m.visits}</b>زيارات</div>
+          <div><b>${m.notes}</b>ملاحظات</div>
+          <div><b>${m.facilities}</b>منشأة</div>
+        </div>
+        <div class="vs-bar-track"><div class="vs-bar-fill" style="width:${pct}%;"></div></div>
+        <div class="vs-bar-label">نسبة إلى أكثر مشرف نشاطًا في الفترة المحددة</div>
+      </div>`;
+  }).join('') || '<p style="color:var(--ink-soft);">لا توجد بيانات زيارات ضمن الفترة المحددة</p>';
+
+  if(vperOpenSupervisor && names.includes(vperOpenSupervisor)){
+    vperOpenDetail(vperOpenSupervisor);
+  } else {
+    document.getElementById('vper-detail').style.display = 'none';
+  }
+}
+function vperOpenDetail(name){
+  vperOpenSupervisor = name;
+  const visits = vperFilteredVisits().filter(v=> v.supervisors.includes(name));
+  document.getElementById('vper-detail-name').textContent = 'تفاصيل أداء — ' + name;
+
+  const totalVisits = visits.length;
+  const totalNotes = visits.reduce((s,v)=> s + v.items.reduce((s2,it)=>s2+it.notes.length,0), 0);
+  const totalFacilities = visits.reduce((s,v)=> s + (v.facilityCount||0), 0);
+  document.getElementById('vper-detail-stats').innerHTML = `
+    <div class="vs-stat"><div class="n">${totalVisits}</div><div class="l">عدد الزيارات</div></div>
+    <div class="vs-stat"><div class="n">${totalNotes}</div><div class="l">عدد الملاحظات المسجلة</div></div>
+    <div class="vs-stat"><div class="n">${totalFacilities}</div><div class="l">إجمالي المنشآت المُفتَّشة</div></div>
+  `;
+
+  document.getElementById('vper-detail-visits').innerHTML = visits.map(v=>`
+    <tr>
+      <td>${v.area}</td>
+      <td>${vsFmtDate(v.periodFrom)} — ${vsFmtDate(v.periodTo)}</td>
+      <td>${v.types.join(' + ')}</td>
+      <td>${v.items.length}</td>
+      <td>${v.items.reduce((s,it)=>s+it.notes.length,0)}</td>
+      <td>${vsStatusBadge(v.status)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" style="color:var(--ink-soft);">لا توجد زيارات لهذا المشرف ضمن الفترة المحددة</td></tr>';
+
+  document.getElementById('vper-detail').style.display = 'block';
+}
+function vperCloseDetail(){
+  vperOpenSupervisor = null;
+  document.getElementById('vper-detail').style.display = 'none';
+}
+
+/* ===================== نماذج الطباعة الرسمية ===================== */
+const VS_SIGN_GM = 'مهندس / إسلام الشاذلي';
+const VS_SIGN_GM_TITLE = 'مدير عام مراقبة الأنشطة والتشغيل';
+const VS_SIGN_ASSISTANT_TITLE = 'مدير عام مساعد مراقبة أنشطة التشغيل';
+
+function vsItemDisplayLine(it){
+  // بناء سطر عرض الكود كما في النماذج: "منظم رقم Rxx" أو "محبس H.." أو اسم العميل
+  return it.name || (it.kind + ' ' + it.code);
+}
+function vsBuildSectionsHtml(visit, markVerification){
+  const kindsPresent = [...new Set(visit.items.map(it=>it.kind))];
+  const ordered = VS_KINDS.filter(k=>kindsPresent.includes(k));
+  return ordered.map(kind=>{
+    const items = visit.items.filter(it=>it.kind===kind);
+    const total = (visit.planTotals && visit.planTotals[kind]) || items.length;
+    const head = `<div class="p-section-head">${VS_KIND_LABELS[kind]}: تم المرور على عدد (${items.length}) من أصل (${total})</div>`;
+    const body = items.map(it=>{
+      const codeLine = `<div><span class="p-item-code">${vsItemDisplayLine(it)}</span></div>`;
+      if(it.notes.length===0) return codeLine;
+      const noteLines = it.notes.map(n=>{
+        let mark = '';
+        if(markVerification){
+          const lastVerif = n.verification && n.verification.length ? n.verification[n.verification.length-1] : null;
+          const result = lastVerif ? lastVerif.result : (n.replyStatus==='resolved'?'resolved':n.replyStatus==='unresolved'?'unresolved':'not_reviewed');
+          const markLabel = result==='resolved' ? 'تم التلافي' : result==='unresolved' ? 'لم يتم التلافي' : 'لم تتم المراجعة';
+          const markClass = result==='resolved' ? 'resolved' : result==='unresolved' ? 'unresolved' : 'not-reviewed';
+          mark = ` <span class="p-mark ${markClass}">${markLabel}</span>`;
+        }
+        const actionTxt = n.action ? ' — الإجراء المتخذ: ' + n.action : '';
+        return `<div class="p-note-line">- ${n.text}${actionTxt}${mark}</div>`;
+      }).join('');
+      return codeLine + noteLines;
+    }).join('');
+    return head + body;
+  }).join('');
+}
+
+function vsPrintTemplate(type, visitId){
+  const visit = vsFindVisit(visitId);
+  if(!visit) return;
+  const content = document.getElementById('vsPrintContent');
+  const today = new Date().toISOString().slice(0,10);
+
+  if(type==='notice'){
+    content.innerHTML = `
+      <div class="p-to">السيد المهندس / مدير عام مناطق ${visit.area}</div>
+      <div class="p-subject">الموضوع: متابعة خطة المراجعة لأعمال الصيانة الوقائية والتشغيل وأعمال الطوارئ لمناطق عمل منطقة ${visit.area}</div>
+      <div class="p-body">تحية طيبة وبعد،،،</div>
+      <div class="p-body">بالإشارة للموضوع عالية، يرجى التكرم بالعلم بأنه سيتم عمل زيارة بداية من تاريخ <b>${vsFmtDate(visit.visitStartDate)}</b> من السادة مشرفي إدارة مراقبة أنشطة التشغيل لمناطق عمل ${visit.area} وذلك لمراجعة أعمال ${visit.types.join(' و')} ومتابعة تنفيذ خطط الصيانة والتشغيل وأعمال الصيانة الوقائية والطوارئ، وعليه يرجى التكرم من سيادتكم باتخاذ اللازم نحو التنبيه على السادة المسؤولين لعمل اللازم لتسهيل مرور السادة المشرفين وتوفير كافة الخطط والمستندات الخاصة بأعمال الطوارئ والصيانة والمحطات والشبكات حتى يتسنى إتمام أعمال المراجعة.</div>
+      <table class="p-sup-table">
+        <thead><tr><th>م</th><th>اسم المشرف</th><th>المنطقة</th></tr></thead>
+        <tbody>${visit.supervisors.map((s,i)=>`<tr><td>${i+1}</td><td>${s}</td><td>${visit.area}</td></tr>`).join('')}</tbody>
+      </table>
+      <div class="p-body">وتفضلوا سيادتكم بقبول وافر الاحترام،،،</div>
+      <div class="p-sign">
+        <div class="nm">${VS_SIGN_GM}</div>
+        <div class="ttl">${VS_SIGN_GM_TITLE}</div>
+        <div style="margin-top:16px;">تحريرًا في ${vsFmtDate(today)}</div>
+        <div>صورة للسيد المهندس/ مساعد رئيس الشركة للمشروعات</div>
+      </div>
+    `;
+  } else if(type==='visit'){
+    const isVerifyPrint = visit.round > 1;
+    content.innerHTML = `
+      <div class="p-date">التاريخ: ${vsFmtDate(visit.reportSentDate || today)}</div>
+      <div class="p-to">السيد المهندس / مدير عام منطقة ${visit.area}</div>
+      <div class="p-subject">الموضوع: ${isVerifyPrint ? 'ملاحظات تقرير إعادة الزيارة والتحقق من التلافي على أعمال التشغيل والصيانة والطوارئ' : 'ملاحظات تقرير المرور والمتابعة على أعمال التشغيل والصيانة والطوارئ'} بمنطقة ${visit.area}</div>
+      <div class="p-body">تحية طيبة وبعد،،،</div>
+      <div class="p-body">بالإشارة إلى الموضوع عاليه، وإلحاقًا إلى الزيارة الميدانية لمناطق عمل منطقة (${visit.area}) خلال الفترة من ${vsFmtDate(visit.periodFrom)} إلى ${vsFmtDate(visit.periodTo)}، ${isVerifyPrint ? 'للتأكد من تلافي أعمال التشغيل والصيانة' : 'لمتابعة تنفيذ أعمال التشغيل والصيانة المخططة على مشتملات المنطقة'}.</div>
+      <div class="p-body">(مرفق التقرير الخاص بالملاحظات للزيارة التي قام بها مشرفو الإدارة العامة لمراقبة الأنشطة والتشغيل).</div>
+      ${isVerifyPrint ? '' : '<div class="p-body">رجاء التفضل بالإحاطة والتنبيه بتلافي كافة الملاحظات الواردة بالتقرير خلال شهر من تاريخه والإفادة.</div>'}
+      <div class="p-body">وتفضلوا بقبول وافر التحية،،،</div>
+      <div class="p-sign">
+        <div class="ttl">${VS_SIGN_GM_TITLE}</div>
+        <div class="nm">${VS_SIGN_GM}</div>
+      </div>
+      <div style="page-break-before: always;"></div>
+      <div class="p-report-title">تقرير</div>
+      <div class="p-body">للعرض على السيد / المهندس مدير عام الإدارة العامة لمراقبة أنشطة التشغيل بخصوص الزيارة الميدانية التي قام بها مشرفو الإدارة على أعمال التشغيل والصيانة خلال الفترة من ${vsFmtDate(visit.periodFrom)} إلى ${vsFmtDate(visit.periodTo)} لمنطقة عمل (${visit.area})، وفيما يلي الملاحظات التي وجدت أثناء ${isVerifyPrint ? 'زيارة التحقق' : 'الزيارة'}${isVerifyPrint ? '' : ' على أن يتم تلافي الملحوظات خلال شهر من تاريخه والإفادة'}.</div>
+      ${vsBuildSectionsHtml(visit, isVerifyPrint)}
+      <div class="p-body" style="margin-top:20px;">وتفضلوا سيادتكم بقبول فائق الاحترام</div>
+      <div class="p-sign">
+        <div class="ttl">${VS_SIGN_ASSISTANT_TITLE}</div>
+      </div>
+    `;
+  } else if(type==='urgency'){
+    content.innerHTML = `
+      <div class="p-date">التاريخ: ${vsFmtDate(today)}</div>
+      <div class="p-to">السيد المهندس / مدير عام منطقة ${visit.area}</div>
+      <div class="p-body">تحية طيبة وبعد،،،</div>
+      <div class="p-subject">إستعجال</div>
+      <div class="p-subject">الموضوع: إستعجال رد على ملاحظات تقرير المرور والمتابعة على أعمال التشغيل والصيانة والطوارئ بمنطقة ${visit.area}</div>
+      <div class="p-body">بالإشارة إلى التقرير المرسل سابقًا بتاريخ <u>${vsFmtDate(visit.reportSentDate)}</u> بخصوص الموضوع عاليه، وإلحاقًا، يرجى التكرم بسرعة إرسال الرد على تقرير المرور والمتابعة على أعمال التشغيل والصيانة والطوارئ بمنطقة ${visit.area}.</div>
+      <div class="p-body">وتفضلوا بقبول وافر التحية،،،</div>
+      <div class="p-sign">
+        <div class="ttl">${VS_SIGN_GM_TITLE}</div>
+        <div class="nm">${VS_SIGN_GM}</div>
+        <div style="margin-top:16px;">المرفقات: تقرير المرور والمتابعة على أعمال التشغيل والصيانة والطوارئ بمنطقة ${visit.area}</div>
+        <div>صورة للسيد المهندس/ مساعد رئيس الشركة للمشروعات</div>
+      </div>
+    `;
+  }
+
+  document.getElementById('vsPrintOverlay').classList.add('open');
+}
+function vsClosePrintView(){
+  document.getElementById('vsPrintOverlay').classList.remove('open');
+}
+
+/* ===================== تحديث شامل لكل الصفحات ===================== */
+function vsRenderAll(){
+  vsPopulateGovSelect();
+  vsRenderSupervisorCheckboxes();
+  vsRenderVisitsList();
+  vsRenderNotesVisitSelect();
+  if(vsCurrentVisitId && vsFindVisit(vsCurrentVisitId)) vsLoadVisitIntoNotes(vsCurrentVisitId);
+  else {
+    const sel = document.getElementById('vs-my-visit');
+    if(sel && sel.value) vsLoadVisitIntoNotes(sel.value);
+  }
+  vrRenderVisitSelect();
+  vrRenderRepliesList();
+  vuRenderDue();
+  vuRenderIssued();
+  vfRenderAll();
+  vpRenderReports();
+  vaRenderAreas();
+  vlRenderAreaOptions();
+  vlRender();
+  vperRenderMain();
+}
+
+/* ============ PAGE REGISTRY / NAV ============ */
+const pageMeta = {
+  'home': {group:'home'},
+  'vs-create': {group:'vs-create'},
+  'vs-notes': {group:'vs-notes'},
+  'vs-log': {group:'vs-log'},
+  'vs-replies': {group:'vs-replies'},
+  'vs-urgent': {group:'vs-urgent'},
+  'vs-followup': {group:'vs-followup'},
+  'vs-reports': {group:'vs-reports'},
+  'vs-performance': {group:'vs-performance'},
+  'vs-admin': {group:'vs-admin'},
+};
+
+function openSidebar(){
+  document.getElementById('sidebarNav').classList.add('open');
+  document.getElementById('sidebarOverlay').classList.add('open');
+}
+function closeSidebar(){
+  document.getElementById('sidebarNav').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+function showPage(id){
+  document.querySelectorAll('[data-pageview]').forEach(p=>p.style.display='none');
+  const target = document.querySelector(`[data-pageview="${id}"]`);
+  if(target) target.style.display='block';
+  if(target && target.getAttribute('data-manager-only')==='true'){
+    vsApplyRoleUI();
+  }
+  if(id==='vs-notes'){
+    vsRenderNotesVisitSelect();
+    const sel = document.getElementById('vs-my-visit');
+    if(sel.value) vsLoadVisitIntoNotes(sel.value);
+  }
+
+  document.querySelectorAll('.nav-head').forEach(h=>h.classList.remove('active'));
+  const meta = pageMeta[id];
+  if(meta){
+    const groupHead = document.querySelector(`.nav-head[data-group="${meta.group}"]`);
+    if(groupHead) groupHead.classList.add('active');
+  }
+  window.scrollTo(0,0);
+  closeSidebar();
+}
+
+/* ===================== الدور: مدير / مشرف ===================== */
+function vsGetRole(){
+  try{ return localStorage.getItem(VS_ROLE_KEY) || 'supervisor'; }catch(e){ return 'supervisor'; }
+}
+function vsSetRole(role){
+  try{ localStorage.setItem(VS_ROLE_KEY, role); }catch(e){}
+  vsApplyRoleUI();
+  const activePage = [...document.querySelectorAll('[data-pageview]')].find(p=>p.style.display==='block');
+  if(activePage && activePage.getAttribute('data-manager-only')==='true' && role!=='manager'){
+    showPage('home');
+  }
+}
+function vsApplyRoleUI(){
+  const role = vsGetRole();
+  document.getElementById('vs-role-switch').value = role;
+  const isManager = role === 'manager';
+  document.querySelectorAll('.manager-only').forEach(el=>{
+    el.style.display = isManager ? '' : 'none';
+  });
+  const locked = document.getElementById('vper-locked');
+  const content = document.getElementById('vper-content');
+  if(locked && content){
+    locked.style.display = isManager ? 'none' : 'flex';
+    content.style.display = isManager ? 'block' : 'none';
+  }
+  document.querySelectorAll('[data-pageview][data-manager-only="true"]').forEach(pageEl=>{
+    let lockEl = pageEl.querySelector(':scope > .vs-generic-lock');
+    let bodyEl = pageEl.querySelector(':scope > .vs-generic-body');
+    if(!bodyEl){
+      bodyEl = document.createElement('div');
+      bodyEl.className = 'vs-generic-body';
+      while(pageEl.firstChild) bodyEl.appendChild(pageEl.firstChild);
+      pageEl.appendChild(bodyEl);
+    }
+    if(!lockEl){
+      lockEl = document.createElement('div');
+      lockEl.className = 'vs-locked vs-generic-lock';
+      lockEl.innerHTML = '<div class="ic">🔒</div><h3>هذه الصفحة متاحة للمدير فقط</h3><p>غيّر "عرض الصفحة كـ" من أعلى القائمة الجانبية إلى "مدير" للوصول إليها.</p>';
+      pageEl.insertBefore(lockEl, bodyEl);
+    }
+    lockEl.style.display = isManager ? 'none' : 'flex';
+    bodyEl.style.display = isManager ? 'block' : 'none';
+  });
+}
+
+/* ============ INIT ============ */
+vsBindTypeToggle();
+vsRenderAll();
+vsApplyRoleUI();
+
+showPage('home');
+document.querySelector('.nav-head[data-group="home"]').classList.add('active');
+</script>
+</body>
+</html>
